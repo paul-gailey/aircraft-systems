@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "aircraft-systems",
+  "compatibility_date": "2026-12-17",
+  // Everything in public/ is served under gailey.dev/aircraft/
+  "assets": {
+    "directory": "./public",
+    "base_path": "/aircraft"
+  },
+  // The rest of gailey.dev is served by the gailey-dev Worker, from its own repo
+  "routes": [
+    { "pattern": "gailey.dev/aircraft", "zone_name": "gailey.dev" },
+    { "pattern": "gailey.dev/aircraft/*", "zone_name": "gailey.dev" }
+  ]
+}
