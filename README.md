@@ -1,10 +1,12 @@
 # Aircraft systems in 3D
 
-An interactive explainer of the engine, icing, fuel, electrical and instrument systems on a Cessna 152, Pilatus PC-12 NG and Airbus A220-300. A see-through 3D model sits beside a flat drawing that turns with it, and each system can be switched into a failed state.
+Interactive 3D models showing the engine, icing, fuel, electrical and instrument systems of different aircraft. A flat drawing beside the 3D model turns with it, and each system can be shown working normally or with a fault.
+
+Aircraft so far: Cessna 152, Pilatus PC-12 NG and Airbus A220-300. To add one, add an entry to `CRAFT` in `public/index.html` and it will appear in the picker.
 
 Live at https://gailey.dev/aircraft/
 
-A study aid, not a flying reference.
+For study only, not for flying.
 
 ## Run it locally
 

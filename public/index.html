@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aircraft systems in 3D</title>
-<meta name="description" content="Rotate a see-through Cessna 152, Pilatus PC-12 or Airbus A220 and see how the engine, icing, fuel, electrics and instruments work, and how each one fails.">
+<meta name="description" content="Interactive 3D models of aircraft engine, icing, fuel, electrical and instrument systems, including common failures.">
 <link rel="canonical" href="https://gailey.dev/aircraft/">
 <link rel="icon" href="/aircraft/icon.svg" type="image/svg+xml">
 <meta property="og:title" content="Aircraft systems in 3D">
@@ -24,23 +24,40 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 </head>
 <body>
 <style>
-header{background:var(--blue);color:#fff;padding-top:16px}
-.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 28px}
-h1{font-size:clamp(24px,3.4vw,36px);line-height:1.08;font-weight:700}
-.craft{display:flex;gap:6px;flex-wrap:wrap}
-.craft button{padding:5px 14px 6px;border-radius:6px;text-align:left;line-height:1.25;border:1px solid #ffffff55}
-.craft b{display:block;font-size:15px}.craft span{font-size:13px;opacity:.85}
-.craft [aria-pressed=true]{background:#fff;color:#0f3161;border-color:#fff}
-.tabs{display:flex;gap:2px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
-.tabs button{flex:1 0 auto;padding:0 14px;font-size:15px;border-radius:8px 8px 0 0;background:var(--deep);white-space:nowrap}
-.tabs [aria-selected=true]{background:var(--sheet);color:var(--ink);font-weight:700}
+header{position:relative;z-index:10;background:var(--blue);color:#fff;padding-top:12px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px}
+.top a{color:#ffffffc9;font-size:13px;text-decoration:none}.top a:hover{text-decoration:underline}
+h1{font-size:22px;line-height:1.2;font-weight:700}
+#craft{position:relative;width:260px}
+#ac-open{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0 14px;border:1px solid #ffffff55;border-radius:6px;font-size:15px;font-weight:700;text-align:left}
+#ac-open:hover{background:#ffffff14}
+#ac-open::after{content:"";flex:none;width:8px;height:8px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#ac-panel{position:absolute;top:calc(100% + 6px);right:0;width:100%;padding:8px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);color:var(--ink);box-shadow:0 8px 28px #0005}
+#ac-find{width:100%;height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:6px;background:var(--chip);color:inherit;font:inherit}
+#ac-list{max-height:min(320px,50vh);margin:6px 0 0;padding:0;overflow-y:auto;list-style:none}
+#ac-list li{padding:7px 12px 8px;border-radius:6px;font-size:15px;line-height:1.35;cursor:pointer}
+#ac-list span{display:block;font-size:13px;color:var(--soft)}
+#ac-list .on{background:var(--chip)}#ac-list [aria-selected=true]{font-weight:700}#ac-list [aria-selected=true] span{font-weight:400}
+#ac-none{padding:12px;font-size:14px;color:var(--soft)}
+.tabs{display:flex;gap:4px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.tabs button{padding:0 14px;font-size:15px;white-space:nowrap;color:#ffffffc9;border-bottom:3px solid transparent}
+.tabs button:hover{color:#fff}
+.tabs [aria-selected=true]{color:#fff;border-color:#fff;font-weight:700}
+.tabs :focus-visible{outline-offset:-3px}
+@media(max-width:560px){#craft{width:100%}.tabs{gap:0}.tabs button{flex:1 0 auto;padding:0 5px;font-size:13px}}
 </style>
 <header>
   <div class="pad">
-    <a href="/" style="display:inline-block;color:#fff;font-size:14px;padding:4px 0 10px">Paul Gailey</a>
     <div class="top">
-      <h1>Aircraft systems in 3D</h1>
-      <div class="craft" id="craft" role="group" aria-label="Aircraft"></div>
+      <div><a href="/">Paul Gailey</a><h1>Aircraft systems in 3D</h1></div>
+      <div id="craft">
+        <button id="ac-open" aria-haspopup="listbox" aria-expanded="false" aria-controls="ac-panel"></button>
+        <div id="ac-panel" hidden>
+          <input id="ac-find" type="text" role="combobox" aria-label="Search aircraft" aria-expanded="true" aria-controls="ac-list" aria-autocomplete="list" placeholder="Search aircraft" autocomplete="off" spellcheck="false">
+          <ul id="ac-list" role="listbox" aria-label="Aircraft"></ul>
+          <div id="ac-none" role="status" hidden>No aircraft found</div>
+        </div>
+      </div>
     </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="System"></div>
   </div>
@@ -53,8 +70,7 @@ h1{font-size:clamp(24px,3.4vw,36px);line-height:1.08;font-weight:700}
 .pane{position:relative;overflow:hidden}
 #p3{background:var(--sheet)}
 #p2{background:var(--blue);background-image:linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:28px 28px;color:#fff}
-.cap{position:absolute;z-index:3;left:8px;top:8px;padding:4px 8px 5px;border-radius:6px;background:color-mix(in srgb,var(--sheet) 80%,transparent);font-size:14px;line-height:1.35;pointer-events:none}
-.cap b{display:block;font-size:15px}
+.cap{position:absolute;z-index:3;left:8px;top:8px;padding:4px 8px 5px;border-radius:6px;background:color-mix(in srgb,var(--sheet) 80%,transparent);font-size:14px;line-height:1.35;pointer-events:none;max-width:calc(100% - 104px)}
 .touch{display:none}@media(hover:none){.mouse{display:none}.touch{display:inline}}
 .bar{position:absolute;z-index:4;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .bar>*{pointer-events:auto}
@@ -69,26 +85,32 @@ h1{font-size:clamp(24px,3.4vw,36px);line-height:1.08;font-weight:700}
 #p2 .tip{background:#fff;color:#14202e}
 .tip b{display:block;font-size:15px}
 .dot{position:absolute;z-index:4;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;border:2.5px solid #14202e;box-shadow:0 0 0 2px #fff;pointer-events:none;visibility:hidden}
+#stage[data-only]{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+#stage[data-only="3"] #p2,#stage[data-only="2"] #p3{display:none}
+.x{position:absolute;z-index:4;right:8px;top:8px;min-width:44px;padding:0 12px;border-radius:6px;font-size:14px}
+.x:not(.back){padding:0;font-size:24px;line-height:1;opacity:.65}
+.x:hover{opacity:1;background:color-mix(in srgb,currentColor 12%,transparent)}
+.x.back{border:1px solid var(--rule);background:var(--sheet)}#p2 .x.back{background:var(--deep);border-color:#ffffff55}
 #wait{position:absolute;inset:0;display:grid;place-items:center;z-index:2;padding:20px;text-align:center}
-@media(max-width:560px){#stage{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;height:740px}}
+@media(max-width:560px){#stage{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;height:740px}#stage[data-only]{height:440px}}
 </style>
 <main>
 <div id="stage" tabindex="0" role="application" aria-label="3D model and flat drawing. Drag or use the arrow keys to rotate, plus and minus to zoom.">
   <div class="pane" id="p3">
-    <div class="cap"><b>3D model</b><span class="mouse">Drag to rotate, hover for names</span><span class="touch">Drag to rotate, tap for names</span></div>
+    <div class="cap"><span class="mouse">Drag to rotate, hover for part names</span><span class="touch">Drag to rotate, tap for part names</span></div>
+    <button class="x" id="x3"></button>
     <div id="wait">Loading the model…</div>
     <div class="dot" id="d3"></div><div class="tip" id="t3"></div>
     <div class="bar">
-      <div class="seg" id="zoom" role="group" aria-label="Framing"><button id="z-all">Whole aircraft</button><button id="z-in">Close-up</button></div>
+      <div class="seg"><button id="z-in">Close-up</button></div>
       <div class="seg" role="group" aria-label="Zoom"><button id="z-minus" aria-label="Zoom out">&minus;</button><button id="z-plus" aria-label="Zoom in">+</button></div>
-      <div class="seg"><button id="skin" aria-pressed="false">Solid skin</button></div>
     </div>
   </div>
   <div class="pane" id="p2">
-    <div class="cap"><b>Flat 2D view</b><span id="where" aria-live="off"></span></div>
+    <div class="cap"><span id="where" aria-live="off"></span></div>
+    <button class="x" id="x2"></button>
     <div class="dot" id="d2"></div><div class="tip" id="t2"></div>
     <div class="bar">
-      <div class="seg" id="snap" role="group" aria-label="2D angle"><button id="s-live">Same angle</button><button id="s-plan">Nearest plan view</button></div>
       <div class="seg" id="views" role="group" aria-label="Turn both views to"><button data-v="90,0">Side</button><button data-v="90,90">Top</button><button data-v="0,0">Front</button></div>
     </div>
   </div>
@@ -124,7 +146,7 @@ footer p{max-width:105ch}footer a{color:inherit}
   </div>
 </section>
 </main>
-<footer class="pad"><p>A study aid, not a flying reference. Shapes, pipe runs and some positions are simplified, and small parts are drawn larger than life. Follow your aircraft's own handbook. Checked against the <a href="https://www.aopa.org/go-fly/aircraft-and-ownership/aircraft-fact-sheets/cessna-152">AOPA Cessna 152 fact sheet</a>, <a href="https://www.caa.co.uk/our-work/publications/documents/content/safety-sense-leaflet-14/">CAA leaflet 14 on piston engine icing</a>, <a href="https://www.airbus.com/sites/g/files/jlcbta136/files/2024-04/Airbus-A220-Facts-and-Figures-April-2024.pdf">Airbus A220 facts and figures</a>, and published PC-12 and A220 crew training material.</p></footer>
+<footer class="pad"><p>For study only. Shapes, pipe runs and some positions are simplified, and small parts are enlarged. For flying, use the handbook for your aircraft. Checked against the <a href="https://www.aopa.org/go-fly/aircraft-and-ownership/aircraft-fact-sheets/cessna-152">AOPA Cessna 152 fact sheet</a>, <a href="https://www.caa.co.uk/our-work/publications/documents/content/safety-sense-leaflet-14/">CAA leaflet 14 on piston engine icing</a>, <a href="https://www.airbus.com/sites/g/files/jlcbta136/files/2024-04/Airbus-A220-Facts-and-Figures-April-2024.pdf">Airbus A220 facts and figures</a>, and published PC-12 and A220 crew training material.</p></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -183,7 +205,7 @@ const both=f=>[f(-1),f(1)];
 /* ============ 2. Colours ============ */
 const C={metal:'#93a0ad',dark:'#56626e',air:'#3d9fe8',hot:'#f08a24',fuel:'#f0b01c',motive:'#c7791a',elec:'#9163f2',dc:'#d9569f',stat:'#17a58d',vac:'#f08a24',ice:'#8fd8ff',box:'#6f7f90',screen:'#2f9be6'};
 
-/* ============ 3. The three aircraft ============ */
+/* ============ 3. The aircraft. Each entry here appears in the picker ============ */
 /* shell(name, fill, geo...)  part(id, name, job, colour, geo...)  only(...) = shown in one state  flow(id, points, {c,gap,size,only}) */
 const CRAFT={
 c152:{name:'Cessna 152',note:'Piston, high wing',size:10.2,mid:[3.5,.25,0],
@@ -200,24 +222,24 @@ build({shell,part,only,flow}){
   const prop=()=>[blades(.17,-.02,0,.02,.875,2,.15,68),turn([[0,.005],[.05,.07],[.14,.115],[.26,.135],[.27,0]],-.02)];
   shell('Propeller',.14,...prop());
   /* engine */
-  part('prop','Propeller','Fixed pitch and bolted straight to the crankshaft, so RPM is your power gauge.',C.dark,...prop().map(g=>g.scale(1.004,1.004,1.004)));
+  part('prop','Propeller','Fixed pitch, bolted directly to the crankshaft. RPM is used to set power.',C.dark,...prop().map(g=>g.scale(1.004,1.004,1.004)));
   part('case','Crankcase','Holds the crankshaft that the four pistons turn.',C.metal,box(.7,.03,0,.6,.2,.2),rod([.42,-.02,0],[.24,-.02,0],.045));
   const cy=[[.6,1],[.88,1],[.52,-1],[.8,-1]];
-  part('cyl','Cylinders','Four, lying flat and opposed. Fins shed heat into the airflow.',C.box,...cy.map(([s,m])=>merge([rod([s,.03,m*.1],[s,.03,m*.37],.075),...[0,1,2,3,4,5].map(i=>rod([s,.03,m*(.14+i*.038)],[s,.03,m*(.152+i*.038)],.108)),box(s,.03,m*.385,.15,.12,.05)])));
-  part('magL','Left magneto','Makes its own spark from engine rotation. No battery needed.',C.elec,rod([1.0,.07,-.075],[1.12,.07,-.075],.055));
+  part('cyl','Cylinders','Four cylinders, horizontally opposed. Fins on the outside cool them in the airflow.',C.box,...cy.map(([s,m])=>merge([rod([s,.03,m*.1],[s,.03,m*.37],.075),...[0,1,2,3,4,5].map(i=>rod([s,.03,m*(.14+i*.038)],[s,.03,m*(.152+i*.038)],.108)),box(s,.03,m*.385,.15,.12,.05)])));
+  part('magL','Left magneto','Generates the spark from engine rotation, without using the battery.',C.elec,rod([1.0,.07,-.075],[1.12,.07,-.075],.055));
   part('magR','Right magneto','Fires the second spark plug in every cylinder.',C.elec,rod([1.0,.07,.075],[1.12,.07,.075],.055));
   part('sump','Oil sump','Stores the oil that lubricates and cools the engine.',C.fuel,box(.72,-.115,0,.46,.075,.17));
   part('carbbox','Carburettor','Mixes fuel into the incoming air, just below the engine.',C.air,rod([.64,-.35,0],[.64,-.16,0],.062),rod([.74,-.31,0],[.74,-.22,0],.045));
   const intake=cy.map(([s,m])=>pipe([[.64,-.155,m*.01],[.66,-.17,m*.13],[s,-.14,m*.27],[s,-.05,m*.29]],.021));
   part('intake','Intake pipes','Carry the fuel and air mixture up to each cylinder.',C.air,...intake);
-  part('exh','Exhaust','Hot gas leaves here. Its heat also feeds carb heat and the cabin heater.',C.hot,...cy.map(([s,m])=>pipe([[s+.05,-.05,m*.34],[s+.08,-.2,m*.34],[1.0,-.28,m*.2]],.024)),rod([1.0,-.29,-.24],[1.0,-.29,.24],.05),pipe([[1.0,-.29,.12],[1.05,-.42,.14],[1.2,-.54,.14]],.032));
+  part('exh','Exhaust','Carries hot gas away. Its heat is also used for carb heat and the cabin heater.',C.hot,...cy.map(([s,m])=>pipe([[s+.05,-.05,m*.34],[s+.08,-.2,m*.34],[1.0,-.28,m*.2]],.024)),rod([1.0,-.29,-.24],[1.0,-.29,.24],.05),pipe([[1.0,-.29,.12],[1.05,-.42,.14],[1.2,-.54,.14]],.032));
   /* carburettor detail */
   const cs=.64,cc=-.25;
   part('filter','Air filter','Cold outside air enters at the nose and is cleaned here.',C.metal,box(.33,-.2,0,.035,.12,.24));
   part('duct','Intake duct','Leads filtered cold air back to the air box.',C.air,pipe([[.35,-.22,0],[.46,-.3,0],[.57,-.385,0]],.034));
   part('airbox','Carb heat valve','A flap that picks cold filtered air or hot air from the exhaust.',C.dark,box(cs,-.385,0,.11,.05,.11));
-  part('venturi','Venturi','A narrow throat. Air speeds up, pressure drops, and fuel is drawn in.',C.metal,new T.LatheGeometry([[.052,-.1],[.046,-.065],[.026,-.02],[.036,.025],[.046,.06],[.046,.105],[.062,.105],[.062,-.1],[.052,-.1]].map(p=>new T.Vector2(...p)),36,1.035*PI,1.4*PI).translate(-cs,cc,0));
-  part('fly','Throttle plate','The disc your throttle lever turns. Ice loves to stick here.',C.dark,new T.CylinderGeometry(.043,.043,.006,28).rotateZ(-.62).translate(-cs,cc+.062,0),rod([cs,cc+.062,-.075],[cs,cc+.062,.075],.005));
+  part('venturi','Venturi','A narrow throat where air speeds up and its pressure drops, which draws fuel in.',C.metal,new T.LatheGeometry([[.052,-.1],[.046,-.065],[.026,-.02],[.036,.025],[.046,.06],[.046,.105],[.062,.105],[.062,-.1],[.052,-.1]].map(p=>new T.Vector2(...p)),36,1.035*PI,1.4*PI).translate(-cs,cc,0));
+  part('fly','Throttle plate','A disc turned by the throttle control. Ice often forms on it.',C.dark,new T.CylinderGeometry(.043,.043,.006,28).rotateZ(-.62).translate(-cs,cc+.062,0),rod([cs,cc+.062,-.075],[cs,cc+.062,.075],.005));
   part('bowl','Float bowl','Holds a small, level pool of fuel ready for the jet.',C.fuel,rod([cs+.105,cc-.06,0],[cs+.105,cc+.04,0],.044));
   part('jet','Fuel jet','Sprays fuel into the throat. Evaporation chills the air further.',C.fuel,pipe([[cs+.09,cc-.045,0],[cs+.03,cc-.04,0],[cs,cc-.035,0],[cs,cc-.005,0]],.007));
   part('shroud','Exhaust shroud','A jacket round the exhaust that warms air for carb heat.',C.hot,turn([[0,0]].concat([[-.12,.074],[.12,.074]]),0,0).rotateY(PI/2).translate(-1,-.29,-.11));
@@ -231,70 +253,70 @@ build({shell,part,only,flow}){
   flow('mix',[[.64,-.155,.01],[.66,-.17,.13],[.6,-.14,.27],[.6,-.05,.29]],{c:C.air,gap:.07,size:.02});flow('mix2',[[.64,-.155,-.01],[.66,-.17,-.13],[.52,-.14,-.27],[.52,-.05,-.29]],{c:C.air,gap:.07,size:.02});
   flow('gas',[[.93,-.05,.34],[.96,-.2,.34],[1.0,-.28,.2],[1.05,-.42,.14],[1.25,-.58,.14]],{c:C.hot,gap:.08,size:.022});
   /* fuel */
-  part('tankL','Left tank','In the wing root, above the engine, so gravity does the pumping.',C.fuel,wpatch(W,-1,.68,2.35,.14,.6,.86));
+  part('tankL','Left tank','In the wing root, above the engine, so fuel flows down by gravity.',C.fuel,wpatch(W,-1,.68,2.35,.14,.6,.86));
   part('tankR','Right tank','Both tanks feed together. About 98 litres in total, 93 usable.',C.fuel,wpatch(W,1,.68,2.35,.14,.6,.86));
   const lin=m=>[[2.1,.6,m*.72],[2.0,.52,m*.5],[1.95,.2,m*.5],[1.95,-.38,m*.44],[1.95,-.47,m*.05]],feed=[[1.95,-.47,0],[1.5,-.48,.02],[1.24,-.42,.08],[1.2,-.3,.08]],eng=[[1.2,-.36,.08],[1.05,-.4,.05],[.86,-.36,.02],[.76,-.28,0]];
   part('lines','Fuel lines','Run down the door posts to the floor, then forward to the engine.',C.fuel,...both(m=>pipe(lin(m),.026)),pipe(feed,.026),pipe(eng,.022));
-  part('valve','Fuel shutoff valve','One on/off lever on the floor between the seats. No tank selector.',C.dark,ball(1.95,-.46,0,.075),rod([1.95,-.42,0],[1.85,-.3,0],.018));
-  part('strain','Fuel strainer','The low point at the firewall. Catches water and dirt.',C.metal,rod([1.2,-.4,.08],[1.2,-.24,.08],.055));
+  part('valve','Fuel shutoff valve','An on/off lever on the floor between the seats. It does not select between tanks.',C.dark,ball(1.95,-.46,0,.075),rod([1.95,-.42,0],[1.85,-.3,0],.018));
+  part('strain','Fuel strainer','At the low point by the firewall. It collects water and dirt.',C.metal,rod([1.2,-.4,.08],[1.2,-.24,.08],.055));
   part('vent','Fuel vent','Lets air into the tanks to replace the fuel you burn.',C.air,pipe([[2.25,.4,-2.5],[2.3,.5,-2.5],[2.3,.68,-2.35]],.024),pipe([[2.1,.75,-.8],[2.1,.8,0],[2.1,.75,.8]],.018));
-  part('caps','Filler caps','On top of each wing. Check the level here, not just on the gauges.',C.dark,...both(m=>rod([2.25,.78,m*2.05],[2.25,.835,m*2.05],.07)));
+  part('caps','Filler caps','On top of each wing. Check the fuel level here as well as on the gauges.',C.dark,...both(m=>rod([2.25,.78,m*2.05],[2.25,.835,m*2.05],.07)));
   part('gauge','Fuel gauges','Electric, fed by a float in each tank.',C.elec,box(1.52,.16,.02,.05,.1,.22));
   flow('fL',lin(-1),{c:C.fuel,gap:.26,size:.04});flow('fR',lin(1),{c:C.fuel,gap:.26,size:.04});flow('fE',[...feed.slice(0,3),...eng],{c:C.fuel,gap:.22,size:.04});flow('air',[[2.2,.3,-2.5],[2.3,.5,-2.5],[2.3,.72,-2.3],[2.1,.74,-1.6]],{c:C.air,gap:.22,size:.04});
   only('water','Water','Heavier than avgas, so it sinks to the lowest point.',C.air,rod([1.2,-.4,.08],[1.2,-.34,.08],.062),...both(m=>ball(2.5,.58,m*.85,.09,1.6,.35,1.4)),ball(.745,-.29,0,.052));
   /* electrics */
-  part('alt','Alternator','Belt driven by the engine. 28 volts, 60 amps, runs everything in flight.',C.elec,rod([.36,-.15,.2],[.5,-.15,.2],.085));
+  part('alt','Alternator','Belt driven by the engine. Supplies all electrical power in flight, at 28 volts and up to 60 amps.',C.elec,rod([.36,-.15,.2],[.5,-.15,.2],.085));
   part('batt','Battery','24 volts, 14 amp hours. Starts the engine and backs up the alternator.',C.dc,box(1.0,.08,.27,.16,.2,.15));
   part('starter','Starter motor','The biggest load on the battery, used only to start.',C.dark,rod([.38,-.15,-.17],[.58,-.15,-.17],.055));
-  part('bus','Bus bar and circuit breakers','A metal strip that shares power out to every circuit.',C.elec,box(1.5,-.02,.12,.05,.06,.62));
+  part('bus','Bus bar and circuit breakers','A metal strip that distributes power to every circuit.',C.elec,box(1.5,-.02,.12,.05,.06,.62));
   part('master','Master switch','Two halves: battery and alternator.',C.dark,box(1.53,-.1,-.34,.05,.08,.09));
   part('ammeter','Ammeter','Shows whether the battery is charging or draining.',C.dark,rod([1.5,.13,.3],[1.56,.13,.3],.06));
-  part('radio','Radios and transponder','Heavy users. Switch off what you can if the alternator dies.',C.screen,box(1.54,.17,.08,.1,.2,.17));
+  part('radio','Radios and transponder','These use a lot of power. Switch off what you can if the alternator fails.',C.screen,box(1.54,.17,.08,.1,.2,.17));
   part('lights','Lights','Wing tips, tail beacon and the landing light in the nose.',C.fuel,...both(m=>ball(2.1,.76,m*5.06,.075)),ball(6.75,1.5,0,.075),ball(.32,-.22,.0,.06));
   part('flapm','Flap motor','Flaps are electric on the 152, so they need power too.',C.dark,box(2.6,.68,1.1,.2,.1,.12));
   const wa=[[.5,-.15,.2],[.8,-.24,.3],[1.15,-.1,.3],[1.5,-.03,.25]],wb=[[1.06,.08,.27],[1.25,.02,.3],[1.5,0,.28]],wt=m=>[[1.5,0,m*.35],[1.8,.35,m*.5],[2.02,.62,m*.62],[2.1,.72,m*2.5],[2.1,.76,m*5]],wf=[[1.5,-.02,.1],[2.4,-.42,.1],[4.2,-.2,.05],[5.8,.15,0],[6.5,.9,0],[6.75,1.45,0]];
-  part('wires','Wiring','One wire out. The metal airframe is the return path.',C.elec,pipe(wa,.017),pipe(wb,.017),...both(m=>pipe(wt(m),.015)),pipe(wf,.015));
+  part('wires','Wiring','A single wire runs to each item. The metal airframe is the return path.',C.elec,pipe(wa,.017),pipe(wb,.017),...both(m=>pipe(wt(m),.015)),pipe(wf,.015));
   flow('eA',wa,{c:C.elec,gap:.2,size:.035});flow('eB',wb,{c:C.dc,gap:.16,size:.035,only:1});flow('eL',wt(-1),{c:C.elec,gap:.5,size:.035});flow('eR',wt(1),{c:C.elec,gap:.5,size:.035});flow('eT',wf,{c:C.elec,gap:.5,size:.035});
   /* instruments, faces look aft at the pilot */
   const dial=(z,y,a)=>[rod([1.44,y,z],[1.55,y,z],.08),ring(1.55,y,z,.075,.009),box(1.556,y+.02,z,.008,.062,.013).translate(1.556,-y,-z).rotateX(a).translate(-1.556,y,z)];
   part('asi','Airspeed indicator','Compares pitot pressure with static pressure.',C.air,...dial(-.43,.275,.6));
-  part('ai','Attitude indicator','Artificial horizon. A gyro spun by suction.',C.vac,...dial(-.255,.275,1.57));
+  part('ai','Attitude indicator','Also called the artificial horizon. Its gyro is spun by suction.',C.vac,...dial(-.255,.275,1.57));
   part('altm','Altimeter','Reads static pressure as height.',C.stat,...dial(-.08,.275,-.7));
-  part('tc','Turn coordinator','An electric gyro, so it survives a vacuum failure.',C.elec,...dial(-.43,.1,1.2));
-  part('hi','Heading indicator','A second suction gyro. Reset it to the compass often.',C.vac,...dial(-.255,.1,0));
+  part('tc','Turn coordinator','Its gyro is electric, so it still works after a vacuum failure.',C.elec,...dial(-.43,.1,1.2));
+  part('hi','Heading indicator','Also uses a suction gyro. Reset it to the compass regularly.',C.vac,...dial(-.255,.1,0));
   part('vsi','Vertical speed indicator','Shows how fast static pressure is changing.',C.stat,...dial(-.08,.1,1.57));
-  part('panel','Instrument panel','The classic six: three on air pressure, three on gyros.',C.metal,box(1.49,.17,0,.015,.36,.94));
+  part('panel','Instrument panel','Six main instruments. Three use air pressure and three use gyros.',C.metal,box(1.49,.17,0,.015,.36,.94));
   const pl=[[1.72,.44,-2.9],[2.0,.5,-2.9],[2.0,.66,-2.7],[1.98,.62,-.62],[1.72,.44,-.56],[1.4,.32,-.52],[1.4,.28,-.44]],sl=[[1.36,-.1,-.485],[1.36,.02,-.4],[1.38,.19,-.3],[1.4,.2,-.1]],vl=[[1.12,.02,0],[1.25,.12,-.05],[1.38,.26,-.2],[1.42,.27,-.26]];
-  part('pitot','Pitot tube','Under the left wing. Catches the ram pressure of the airflow.',C.air,rod([1.62,.44,-2.9],[1.95,.44,-2.9],.024),rod([1.95,.44,-2.9],[2.0,.64,-2.9],.03));
+  part('pitot','Pitot tube','Under the left wing. Senses the ram pressure of the airflow.',C.air,rod([1.62,.44,-2.9],[1.95,.44,-2.9],.024),rod([1.95,.44,-2.9],[2.0,.64,-2.9],.03));
   part('pline','Pitot line','Feeds the airspeed indicator only.',C.air,pipe(pl,.014));
-  part('static','Static port','A small hole in the left side. Senses still outside air.',C.stat,rod([1.36,-.1,-.45],[1.36,-.1,-.5],.045));
+  part('static','Static port','A small hole in the left side that senses outside air pressure.',C.stat,rod([1.36,-.1,-.45],[1.36,-.1,-.5],.045));
   part('sline','Static line','Feeds airspeed, altimeter and vertical speed.',C.stat,pipe(sl,.014),pipe([[1.4,.2,-.1],[1.42,.27,-.1]],.012),pipe([[1.4,.2,-.1],[1.42,.11,-.1]],.012),pipe([[1.38,.19,-.3],[1.42,.27,-.4]],.012));
-  part('vac','Vacuum pump','Driven by the engine. Sucks air through the gyros to spin them.',C.vac,rod([1.02,.03,0],[1.14,.03,0],.06));
+  part('vac','Vacuum pump','Driven by the engine. Draws air through the gyros to spin them.',C.vac,rod([1.02,.03,0],[1.14,.03,0],.06));
   part('vline','Vacuum line','Air is pulled from the gyros towards the pump.',C.vac,pipe(vl,.016),pipe([[1.38,.26,-.2],[1.42,.11,-.26]],.014));
   flow('pF',pl,{c:C.air,gap:.24,size:.026});flow('sF',sl,{c:C.stat,gap:.09,size:.02});flow('vF',vl.slice().reverse(),{c:C.vac,gap:.1,size:.022});
 },
 sys:{
  engine:{start:'in',in:[[.72,-.05,0],.72,48,16],parts:'prop case cyl magL magR sump carbbox intake exh',flows:'mix mix2 gas',ctx:'',
-  ok:['A 110 hp Lycoming flat four. Air and fuel mix in the carburettor, burn in four cylinders, and turn the propeller directly. Two magnetos fire two plugs per cylinder.','RPM, oil temperature and oil pressure tell you most of what you need. Expect a small RPM drop on each side of the magneto check.'],
-  bad:[{n:'One magneto fails',hit:'magL',t:'Every cylinder loses one of its two sparks. Combustion is slower and a little weaker, but the other magneto keeps the engine running. That is the point of having two.',c:'A small RPM loss and perhaps some roughness. At the magneto check, selecting the dead side makes the engine cut out.'},
-       {n:'Oil pressure lost',tag:'losing oil',hit:'sump',off:'case',t:'A leak or pump failure starves the bearings of their oil film. Metal rubs on metal, heat builds, and the engine can seize.',c:'Oil pressure falls while oil temperature climbs. Together they mean the engine may stop soon, so land as soon as you can.'}]},
+  ok:['A 110 hp Lycoming flat four. Air and fuel mix in the carburettor, burn in four cylinders, and turn the propeller directly. Two magnetos fire two plugs per cylinder.','The main gauges are RPM, oil temperature and oil pressure. RPM drops slightly on each side of the magneto check.'],
+  bad:[{n:'One magneto fails',hit:'magL',t:'Every cylinder loses one of its two sparks. Combustion is slower and a little weaker, but the other magneto keeps the engine running.',c:'A small RPM loss and perhaps some roughness. At the magneto check, selecting the dead side makes the engine cut out.'},
+       {n:'Oil pressure lost',tag:'losing oil',hit:'sump',off:'case',t:'After a leak or pump failure the bearings lose their oil film. They overheat and the engine can seize.',c:'Oil pressure falls while oil temperature climbs. If you see both, the engine may stop soon. Land as soon as you can.'}]},
  icing:{label:'Carb icing',start:'in',in:[[.72,-.28,0],.3,42,10],parts:'filter duct airbox venturi fly bowl jet shroud hotduct ice',flows:'cold hot',ctx:'case cyl exh',
   ok:['Air is squeezed through the venturi and fuel sprays in. The pressure drop and evaporating fuel can chill it by up to 35 °C, which is why ice can form on a mild day.','RPM stays where you set it. The highest risk is damp air at about 0 to 10 °C, but descent power can ice up above 25 °C.'],
-  bad:[{n:'Ice builds up',tag:'iced',show:'ice',hit:'venturi fly',slow:'cold',t:'Moisture freezes on the throat and throttle plate. The airway narrows, so the engine gets less air and the mixture turns too rich.',c:'RPM sags slowly with no other warning. Opening the throttle hides it. Later the engine runs rough and can stop.'},
-       {n:'Carb heat on',fix:1,dead:'cold',on:'hot',t:'The valve swings over. Hot, unfiltered air from the exhaust shroud replaces the cold air and melts the ice.',c:'RPM drops at once because hot air is thinner. It may run rough as ice melts, then RPM climbs above where it began. Leave the heat on through that.'}]},
+  bad:[{n:'Ice builds up',tag:'iced',show:'ice',hit:'venturi fly',slow:'cold',t:'Moisture freezes on the throat and throttle plate. The airway narrows, so the engine gets less air and the mixture turns too rich.',c:'RPM falls slowly with no other warning, and opening the throttle hides it. Later the engine runs rough and can stop.'},
+       {n:'Carb heat on',fix:1,dead:'cold',on:'hot',t:'The valve moves across. Hot, unfiltered air from the exhaust shroud replaces the cold air and melts the ice.',c:'RPM drops at once because hot air is thinner. It may run rough as ice melts, then RPM climbs above where it began. Leave the heat on while this happens.'}]},
  fuel:{start:'all',in:[[1.7,.1,0],1.5,52,18],parts:'tankL tankR lines valve strain carbbox vent caps gauge water',flows:'fL fR fE air',ctx:'case cyl',
-  ok:['No fuel pump. Fuel falls from both wing tanks, through one shutoff valve and the strainer, down to the carburettor. Air comes in through the vent to take its place.','Two electric gauges, famous for being vague. Dip the tanks before you fly.'],
-  bad:[{n:'Vent blocked',tag:'blocked',hit:'vent',off:'tankL tankR',dead:'air',slow:'fL fR fE',t:'Fuel leaves but no air can replace it. Pressure in the tanks drops until gravity can no longer push fuel down.',c:'The engine surges, then dies, with fuel still showing on the gauges. Check the vent is clear on every walk-round.'},
+  ok:['There is no fuel pump. Fuel flows by gravity from both wing tanks, through one shutoff valve and the strainer, to the carburettor. Air enters through the vent to replace it.','There are two electric gauges, which are not very accurate. Dip the tanks before you fly.'],
+  bad:[{n:'Vent blocked',tag:'blocked',hit:'vent',off:'tankL tankR',dead:'air',slow:'fL fR fE',t:'Fuel leaves but no air can replace it. Pressure in the tanks drops until gravity can no longer push fuel down.',c:'The engine surges and then stops, with fuel still showing on the gauges. Check the vent is clear on every walk-round.'},
        {n:'Water in the fuel',tag:'water here',show:'water',hit:'strain carbbox',t:'Water collects at the low points: the tank drains and the strainer. If it reaches the carburettor it will not burn.',c:'On the ground, clear blobs sit under the blue fuel in your tester. In the air, the engine splutters or stops.'}]},
  electrics:{start:'all',in:[[1.0,0,.05],.85,-48,18],parts:'alt batt starter bus master ammeter wires radio lights flapm',flows:'eA eB eL eR eT',ctx:'magL magR case',
-  ok:['The engine turns the alternator, which feeds the bus bar and tops up the battery. The bus bar shares power out to radios, lights, flaps and gauges.','The ammeter sits at or just above zero and the low voltage light is out.'],
-  bad:[{n:'Alternator fails',hit:'alt',dead:'eA',on:'eB',t:'The battery now runs everything alone. It will not last long, so shed load early: lights, second radio, anything you can spare.',c:'The ammeter shows a discharge and the low voltage light comes on. Expect roughly half an hour at best.'},
-       {n:'Battery flat too',tag:'dead',hit:'alt batt',off:'bus radio lights flapm wires ammeter',dead:'eA eL eR eT',t:'Everything electric is gone. The engine keeps running, because the magnetos make their own spark and gravity feeds the fuel.',c:'Radios, lights, flaps, turn coordinator and fuel gauges are dead. Airspeed, altimeter and the suction gyros still work.'}]},
+  ok:['The engine turns the alternator, which feeds the bus bar and tops up the battery. The bus bar distributes power to the radios, lights, flaps and gauges.','The ammeter sits at or just above zero and the low voltage light is out.'],
+  bad:[{n:'Alternator fails',hit:'alt',dead:'eA',on:'eB',t:'The battery is now the only source of power and will not last long. Switch off anything you can spare early, such as lights and the second radio.',c:'The ammeter shows a discharge and the low voltage light comes on. Expect roughly half an hour at best.'},
+       {n:'Battery flat too',tag:'dead',hit:'alt batt',off:'bus radio lights flapm wires ammeter',dead:'eA eL eR eT',t:'All electrical power is lost. The engine keeps running, because the magnetos make their own spark and fuel flows by gravity.',c:'Radios, lights, flaps, turn coordinator and fuel gauges stop working. Airspeed, altimeter and the suction gyros still work.'}]},
  instruments:{start:'in',in:[[1.62,.3,-1.0],1.12,140,20],parts:'asi ai altm tc hi vsi panel pitot pline static sline vac vline',flows:'pF sF vF',ctx:'case',
-  ok:['Three instruments read air pressure from the pitot tube and static port. Two gyros are spun by engine suction. The turn coordinator is electric.','All six agree with each other. When one disagrees, ask which source it uses.'],
+  ok:['Three instruments read air pressure from the pitot tube and static port. Two gyros are spun by engine suction. The turn coordinator is electric.','All six agree. If one does not, check which source it uses.'],
   bad:[{n:'Pitot blocked',tag:'blocked',hit:'pitot',off:'asi pline',dead:'pF',t:'Only the airspeed indicator uses the pitot tube. If ice or an insect seals the tube and its drain, the old pressure is trapped.',c:'Airspeed acts like an altimeter: it rises as you climb and falls as you descend. If only the front is blocked, it drops to zero.'},
-       {n:'Static port blocked',tag:'blocked',hit:'static',off:'asi altm vsi sline',dead:'sF',t:'Three instruments lose their reference, because the outside pressure they see is frozen.',c:'Altimeter stuck, vertical speed at zero. Airspeed reads low in a climb and high in a descent, which is the dangerous way round.'},
-       {n:'Vacuum pump fails',hit:'vac',off:'ai hi vline',dead:'vF',t:'The gyros are no longer driven. They coast down over several minutes, so the fault creeps up on you.',c:'The horizon slowly leans and the heading drifts. Suction reads zero. Trust the turn coordinator, which is electric.'}]}
+       {n:'Static port blocked',tag:'blocked',hit:'static',off:'asi altm vsi sline',dead:'sF',t:'Three instruments stop reading correctly, because the static pressure they sense no longer changes.',c:'The altimeter sticks and vertical speed reads zero. Airspeed reads low in a climb and high in a descent. The high reading is the more dangerous one.'},
+       {n:'Vacuum pump fails',hit:'vac',off:'ai hi vline',dead:'vF',t:'The gyros are no longer driven. They slow down over several minutes, so the fault is easy to miss.',c:'The horizon slowly tilts and the heading drifts. Suction reads zero. Use the turn coordinator, which is electric.'}]}
 }},
 
 pc12:{name:'Pilatus PC-12 NG',note:'Single turboprop',size:16.3,mid:[7.2,.55,0],
@@ -313,21 +335,21 @@ build({shell,part,only,flow}){
   const lip=ring(.62,-.42,0,.2,.045,.62);
   shell('Engine air inlet',.14,lip.clone());
   /* engine: PT6, air enters at the back and flows forward */
-  part('prop','Propeller','Five blades at constant speed. Blade angle sets the thrust.',C.dark,...prop().map(g=>g.scale(1.004,1.004,1.004)));
+  part('prop','Propeller','Five blades turning at constant speed. Blade angle controls the thrust.',C.dark,...prop().map(g=>g.scale(1.004,1.004,1.004)));
   part('rgb','Reduction gearbox','Slows the turbine from about 30,000 to 1,700 RPM for the propeller.',C.metal,turn([[.52,0],[.52,.14],[.62,.24],[.95,.27],[1.0,.2],[1.0,0]]));
-  part('stack','Exhaust stacks','Hot gas leaves near the front, one each side.',C.hot,...both(m=>pipe([[1.14,0,m*.2],[1.18,-.02,m*.45],[1.34,-.05,m*.6],[1.62,-.08,m*.68]],.12)));
-  part('pt','Power turbine','Turns the propeller. Linked to the core by gas only, not by a shaft.',C.hot,blades(1.32,0,0,.07,.27,26,.07,40,.12),ring(1.32,0,0,.272,.014),rod([1.29,0,0],[1.35,0,0],.12),rod([1.0,0,0],[1.36,0,0],.05));
+  part('stack','Exhaust stacks','One on each side near the front, where hot gas leaves the engine.',C.hot,...both(m=>pipe([[1.14,0,m*.2],[1.18,-.02,m*.45],[1.34,-.05,m*.6],[1.62,-.08,m*.68]],.12)));
+  part('pt','Power turbine','Turns the propeller. Driven by gas from the core, with no shaft between them.',C.hot,blades(1.32,0,0,.07,.27,26,.07,40,.12),ring(1.32,0,0,.272,.014),rod([1.29,0,0],[1.35,0,0],.12),rod([1.0,0,0],[1.36,0,0],.05));
   part('ct','Compressor turbine','Takes energy from the hot gas to spin the compressor.',C.hot,blades(1.47,0,0,.07,.25,26,.07,40,.12),ring(1.47,0,0,.252,.014),rod([1.44,0,0],[1.5,0,0],.12));
-  part('comb','Combustion chamber','A ring where fuel burns without stopping.',C.fuel,turn([[1.45,.29],[1.8,.33],[1.86,.29],[1.86,.25],[1.5,.255],[1.45,.29]],0,0,1.55*PI,1.4*PI));
+  part('comb','Combustion chamber','A ring-shaped chamber where fuel burns continuously.',C.fuel,turn([[1.45,.29],[1.8,.33],[1.86,.29],[1.86,.25],[1.5,.255],[1.45,.29]],0,0,1.55*PI,1.4*PI));
   part('comp','Compressor','Four axial stages and one centrifugal wheel squeeze the air.',C.air,turn([[1.84,.25],[1.9,.24],[1.97,.13],[2.0,.1],[1.84,.1]]),...[2.04,2.12,2.2,2.28].map(s=>blades(s,0,0,.07,.185,18,.06,40,.2)),rod([1.45,0,0],[2.45,0,0],.045));
-  part('agb','Accessory gearbox','At the back. Drives the pumps and starter generator.',C.metal,turn([[2.5,0],[2.5,.25],[2.66,.25],[2.7,.18],[2.7,0]]));
+  part('agb','Accessory gearbox','At the rear of the engine. Drives the pumps and starter generator.',C.metal,turn([[2.5,0],[2.5,.25],[2.66,.25],[2.7,.18],[2.7,0]]));
   const dpath=[[.62,-.42,0],[1.1,-.47,0],[1.8,-.47,0],[2.25,-.42,0],[2.38,-.28,0]];
   part('inlet','Inlet duct','Takes air from under the spinner to the rear of the engine.',C.air,pipe(dpath,.1));
   flow('air1',[[.35,-.42,0],...dpath,[2.4,-.14,0],[2.3,-.13,0],[1.95,-.2,0],[1.72,-.3,0]],{c:C.air,gap:.17,size:.055});
   flow('gas1',[[1.75,.29,0],[1.5,.26,0],[1.3,.2,-.05],[1.15,.05,-.25],[1.2,-.02,-.47],[1.36,-.05,-.6],[1.9,-.1,-.7]],{c:C.hot,gap:.17,size:.055});flow('gas2',[[1.75,.29,.05],[1.5,.26,.05],[1.3,.2,.08],[1.15,.05,.25],[1.2,-.02,.47],[1.36,-.05,.6],[1.9,-.1,.7]],{c:C.hot,gap:.17,size:.055});
   /* icing */
   part('lip','Heated inlet lip','Exhaust gas runs through it so ice cannot form at the mouth.',C.hot,lip.clone().scale(1.01,1.01,1.01));
-  part('sep','Inertial separator','Opens a bypass. Air turns the corner, heavy ice and snow cannot.',C.metal,box(1.85,-.36,0,.5,.03,.24).translate(1.85,.36,0).rotateZ(-.3).translate(-1.85,-.4,0),box(2.45,-.68,0,.42,.03,.26).translate(2.45,.68,0).rotateZ(.3).translate(-2.45,-.68,0));
+  part('sep','Inertial separator','Opens a bypass. Air can turn the corner into the engine, but heavier ice and snow carry straight on.',C.metal,box(1.85,-.36,0,.5,.03,.24).translate(1.85,.36,0).rotateZ(-.3).translate(-1.85,-.4,0),box(2.45,-.68,0,.42,.03,.26).translate(2.45,.68,0).rotateZ(.3).translate(-2.45,-.68,0));
   part('bootL','Left wing boots','Rubber strips that inflate with bleed air and crack the ice off.',C.dark,wpatch(W,-1,1.0,4.1,0,.09,1.12,false,.012),wpatch(W,-1,4.25,7.5,0,.09,1.12,false,.012));
   part('bootR','Right wing boots','Inflate in the same sequence as the left side.',C.dark,wpatch(W,1,1.0,4.1,0,.09,1.12,false,.012),wpatch(W,1,4.25,7.5,0,.09,1.12,false,.012));
   part('bootT','Tail boots','On the tailplane, inflated first in the cycle.',C.dark,...both(m=>wpatch(H,m,.12,2.45,0,.1,1.12,false,.012)));
@@ -337,12 +359,12 @@ build({shell,part,only,flow}){
   part('bleed','Bleed air lines','Compressed air tapped from the engine feeds the boots.',C.hot,...both(m=>pipe(bl(m),.04)),pipe(bt,.035));
   flow('bL',bl(-1),{c:C.hot,gap:.5,size:.07});flow('bR',bl(1),{c:C.hot,gap:.5,size:.07});flow('bT',bt,{c:C.hot,gap:.6,size:.07});
   flow('clean',[[.35,-.42,0],[1.1,-.46,0],[1.85,-.5,0],[2.25,-.42,0],[2.38,-.25,0]],{c:C.air,gap:.17,size:.055});flow('grit',[[1.3,-.52,0],[2.0,-.58,0],[2.5,-.68,0],[3.0,-.9,0]],{c:C.ice,gap:.17,size:.055});flow('gritin',[[1.3,-.48,.05],[2.0,-.48,.05],[2.3,-.38,.04],[2.38,-.2,.03]],{c:C.ice,gap:.13,size:.055,only:1});
-  only('iceW','Airframe ice','Rough ice on the leading edge. Lift drops, drag climbs.',C.ice,...both(m=>wpatch(W,m,1.0,7.5,0,.07,1.45,false,.035)),...both(m=>wpatch(H,m,.12,2.45,0,.08,1.5,false,.035)));
+  only('iceW','Airframe ice','Rough ice on the leading edge. It reduces lift and increases drag.',C.ice,...both(m=>wpatch(W,m,1.0,7.5,0,.07,1.45,false,.035)),...both(m=>wpatch(H,m,.12,2.45,0,.08,1.5,false,.035)));
   /* fuel */
   part('mainL','Left main tank','Most of the wing is the tank.',C.fuel,wpatch(W,-1,1.55,7.2,.12,.62,.86));
   part('mainR','Right main tank','Holds the same as the left. Balance is kept automatically.',C.fuel,wpatch(W,1,1.55,7.2,.12,.62,.86));
-  part('coll','Collector tanks','Small tanks at each wing root, kept full so the engine never gulps air.',C.motive,...both(m=>wpatch(W,m,.72,1.45,.12,.62,.9)));
-  part('jet','Jet pumps','No moving parts. Returned fuel drags more fuel along with it.',C.air,...both(m=>rod([5.75,-.7,m*.95],[5.4,-.7,m*.85],.1,.05)),...both(m=>rod([6.1,-.68,m*1.7],[6.1,-.7,m*1.35],.1,.05)));
+  part('coll','Collector tanks','Small tanks at each wing root, kept full so that air does not reach the engine.',C.motive,...both(m=>wpatch(W,m,.72,1.45,.12,.62,.9)));
+  part('jet','Jet pumps','Returned fuel flows through and draws more fuel along with it. There are no moving parts.',C.air,...both(m=>rod([5.75,-.7,m*.95],[5.4,-.7,m*.85],.1,.05)),...both(m=>rod([6.1,-.68,m*1.7],[6.1,-.7,m*1.35],.1,.05)));
   part('boost','Electric boost pumps','Used for starting, balancing, and as an automatic backup.',C.elec,...both(m=>rod([6.15,-.78,m*1.02],[6.15,-.6,m*1.02],.11)));
   const fl=m=>[[5.75,-.7,m*.95],[5.2,-.72,m*.7],[4.4,-.74,m*.25],[3.7,-.72,.12]],fm=[[3.7,-.72,.12],[3.0,-.58,.2],[2.72,-.3,.2],[2.6,-.18,.18]],fh=[[2.6,-.18,.18],[2.55,.12,.28],[2.3,.34,.15],[1.9,.38,.02],[1.72,.33,0]],mo=m=>[[2.62,-.18,-.2],[2.95,-.5,-.35],[3.7,-.58,m*.4],[5.0,-.58,m*.75],[5.85,-.64,m*1.1]];
   part('flines','Feed lines','From both wings to the engine.',C.fuel,...both(m=>pipe(fl(m),.042)),pipe(fm,.05),pipe(fh,.035));
@@ -357,12 +379,12 @@ build({shell,part,only,flow}){
   part('g2','Generator 2','A second 28 volt, 300 amp unit on its own side of the system.',C.elec,rod([2.68,.05,.16],[2.95,.05,.16],.11));
   part('bat','Two main batteries','In the rear fuselage. They start the engine and back up both generators.',C.dc,...both(m=>box(10.85,.05,m*.18,.4,.3,.24)));
   part('eps','Emergency power supply','A small separate battery for the standby instrument.',C.dc,box(3.35,-.35,.0,.22,.16,.2));
-  part('b1','Essential and avionics 1 buses','Fed by generator 1. The last to lose power.',C.elec,box(3.75,-.3,-.42,.7,.2,.16));
-  part('b2','Main, cabin and non-essential buses','Fed by generator 2. The first to be switched off.',C.elec,box(3.75,-.3,.42,.7,.2,.16));
+  part('b1','Essential and avionics 1 buses','Fed by generator 1. These are the last to lose power.',C.elec,box(3.75,-.3,-.42,.7,.2,.16));
+  part('b2','Main, cabin and non-essential buses','Fed by generator 2. The non-essential and cabin buses are switched off first.',C.elec,box(3.75,-.3,.42,.7,.2,.16));
   part('tie','Bus tie','Closes to join the two sides when one generator is lost.',C.dark,rod([3.75,-.3,-.34],[3.75,-.3,.34],.045));
   const scr=[-.48,-.17,.17,.48];
   part('disp','Cockpit displays','Four large screens.',C.screen,...scr.map((z,i)=>box(3.08,i==1||i==2?.2:.24,z,.06,.24,.28)));
-  part('cab','Cabin services','Heating, lighting and sockets. Comfort, not safety.',C.fuel,box(6.6,.93,0,4.2,.05,.2),box(8.6,-.6,0,.5,.18,.5));
+  part('cab','Cabin services','Heating, lighting and sockets. Not needed for flight.',C.fuel,box(6.6,.93,0,4.2,.05,.2),box(8.6,-.6,0,.5,.18,.5));
   const e1=[[3.0,.05,-.14],[3.2,-.15,-.36],[3.45,-.3,-.42]],e2=[[2.95,.05,.16],[3.2,-.15,.36],[3.45,-.3,.42]],eb=[[10.7,.0,-.18],[9.5,-.7,-.2],[6,-.78,-.25],[4.6,-.6,-.4],[4.1,-.3,-.42]],ec=[[4.1,-.3,.42],[4.7,.3,.7],[5.0,.85,.3],[6.6,.92,0]],ed=[[3.6,-.2,-.42],[3.3,.05,-.5],[3.12,.2,-.48]],eh=[[2.9,.02,.3],[1.9,.42,.3],[.95,.34,.2],[.45,.1,.05]];
   part('pw','Main power wiring','Heavy cables between the generators, batteries and buses.',C.elec,...[e1,e2,ec,ed].map(p=>pipe(p,.028)),pipe(eb,.035),pipe(eh,.02));
   flow('v1',e1,{c:C.elec,gap:.22,size:.07});flow('v2',e2,{c:C.elec,gap:.22,size:.07});flow('vB',eb,{c:C.dc,gap:.5,size:.08,only:1});flow('vC',ec,{c:C.elec,gap:.4,size:.07});flow('vD',ed,{c:C.elec,gap:.2,size:.06});flow('vH',eh,{c:C.elec,gap:.4,size:.06});
@@ -370,7 +392,7 @@ build({shell,part,only,flow}){
   part('pfdL','Left flight display','Airspeed, attitude and height for the left seat.',C.screen,box(3.08,.24,-.48,.06,.24,.28));
   part('pfdR','Right flight display','The same picture from a separate source.',C.screen,box(3.08,.24,.48,.06,.24,.28));
   part('mfd','Centre displays','Maps, engine readings and warnings.',C.box,box(3.08,.34,-.0,.06,.2,.6),box(3.08,.1,0,.06,.2,.6));
-  part('esis','Standby instrument','Self-contained. Takes its own air pressure from the right side.',C.hot,box(3.1,.24,-.27,.05,.1,.1).translate(0,.13,.0));
+  part('esis','Standby instrument','A separate instrument with its own air pressure supply from the right side.',C.hot,box(3.1,.24,-.27,.05,.1,.1).translate(0,.13,.0));
   part('chA','Air data computer, channel A','Turns left side pressures and gyro data into numbers.',C.box,box(4.2,-.55,-.28,.4,.18,.24));
   part('chB','Air data computer, channel B','Independent of channel A.',C.box,box(4.2,-.55,.28,.4,.18,.24));
   part('pitL','Left pitot probe','Under the left wing. Feeds channel A.',C.air,rod([5.1,-.72,-5],[5.55,-.72,-5],.035),rod([5.55,-.72,-5],[5.7,-.5,-5],.045));
@@ -378,30 +400,30 @@ build({shell,part,only,flow}){
   part('sta','Static ports','Each side of the rear fuselage, cross-joined to cancel sideslip errors.',C.stat,...both(m=>rod([10.7,.25,m*.5],[10.7,.25,m*.62],.09)));
   const pa=m=>[[5.6,-.6,m*5],[5.75,-.52,m*4.6],[5.4,-.66,m*1.1],[4.6,-.6,m*.45],[4.35,-.55,m*.3]],sa=m=>[[10.7,.2,m*.5],[9.6,-.55,m*.4],[6.5,-.76,m*.3],[4.4,-.55,m*.28]],da=m=>[[4.1,-.45,m*.28],[3.6,-.1,m*.4],[3.15,.2,m*.48]],dsb=[[4.45,-.62,.42],[3.7,-.4,.1],[3.2,.2,-.2],[3.12,.36,-.27]];
   part('ppl','Pitot lines','Ram air pressure from the wings.',C.air,...both(m=>pipe(pa(m),.024)));part('spl','Static lines','Still air pressure from the tail.',C.stat,...both(m=>pipe(sa(m),.024)));
-  part('dat','Data lines','Digital from here on, not air.',C.elec,...both(m=>pipe(da(m),.022)));part('sbl','Standby air line','Bypasses the computers completely.',C.hot,pipe(dsb,.02));
+  part('dat','Data lines','Carry digital data from the computers to the displays.',C.elec,...both(m=>pipe(da(m),.022)));part('sbl','Standby air line','Goes straight to the standby instrument without passing through the computers.',C.hot,pipe(dsb,.02));
   flow('aL',pa(-1),{c:C.air,gap:.55,size:.065});flow('aR',pa(1),{c:C.air,gap:.55,size:.065});flow('sL',sa(-1),{c:C.stat,gap:.6,size:.065});flow('sR',sa(1),{c:C.stat,gap:.6,size:.065});flow('dL',da(-1),{c:C.elec,gap:.25,size:.055});flow('dR',da(1),{c:C.elec,gap:.25,size:.055});flow('sb',dsb,{c:C.hot,gap:.3,size:.05});
 },
 sys:{
  engine:{start:'in',in:[[1.5,-.05,0],1.35,52,27],parts:'prop rgb pt ct comb comp agb inlet stack',flows:'air1 gas1 gas2',ctx:'',
-  ok:['A 1,200 hp PT6 turboprop, mounted back to front. Air goes in at the rear, burns, then flows forward through two turbines and out near the propeller.','Torque shows power, ITT shows turbine temperature, and Ng shows core speed.'],
-  bad:[{n:'Flameout',tag:'flame out',hit:'comb',off:'pt ct comp agb rgb stack',dead:'gas1 gas2',slow:'air1',t:'The flame goes out, so nothing drives the turbines. The core runs down and takes the pumps and generators with it.',c:'Torque, ITT and Ng all fall together. With one engine this is a glide: feather the propeller to cut drag, and look for a landing site.'},
-       {n:'Hot start',tag:'overheating',hit:'ct pt comb',slow:'air1',t:'Fuel lights before enough air is moving, often because of a weak battery. The extra heat goes straight into the turbine blades.',c:'ITT races up while Ng lags behind. Cut the fuel and keep cranking to blow the heat out.'}]},
+  ok:['A 1,200 hp PT6 turboprop, mounted back to front. Air enters at the rear, burns, then flows forward through two turbines and out near the propeller.','Torque shows power, ITT shows turbine temperature, and Ng shows core speed.'],
+  bad:[{n:'Flameout',tag:'flame out',hit:'comb',off:'pt ct comp agb rgb stack',dead:'gas1 gas2',slow:'air1',t:'The flame goes out, so nothing drives the turbines. The core slows down, and the pumps and generators stop with it.',c:'Torque, ITT and Ng all fall together. With only one engine you are now gliding. Feather the propeller to reduce drag and look for a landing site.'},
+       {n:'Hot start',tag:'overheating',hit:'ct pt comb',slow:'air1',t:'Fuel lights before enough air is moving, often because of a weak battery. The extra heat goes directly to the turbine blades.',c:'ITT rises quickly while Ng lags behind. Cut the fuel and keep cranking to clear the heat.'}]},
  icing:{start:'all',in:[[1.6,-.35,0],1.15,56,6],parts:'lip sep proph wsh bootL bootR bootT bleed iceW',flows:'clean grit gritin bL bR bT',ctx:'comp comb rgb agb',
-  ok:['There is no carburettor, so no carb icing. The threats are ice entering the engine and ice on the wings, tail and propeller, and each has its own protection.','Separator open, propeller heat, probe heat and windscreen heat on, boots cycling.'],
-  bad:[{n:'Separator stays shut',tag:'stuck',hit:'sep',dead:'grit',on:'gritin',t:'With the bypass closed, ice and snow follow the air round the corner to the engine intake screen and can block it.',c:'An inertial separator caution. Watch for falling torque, and leave the icing conditions.'},
-       {n:'Boots fail',show:'iceW',hit:'bootL bootR bootT',off:'bleed',dead:'bL bR bT',t:'Ice stays on the leading edges. The wing makes less lift, more drag, and stalls at a higher speed.',c:'A de-ice boots caution and speed slipping away at the same power. Fly faster and get out of the ice.'}]},
+  ok:['There is no carburettor, so carb icing cannot happen. Ice can enter the engine or build up on the wings, tail and propeller. Each area has its own protection.','The separator is open, propeller, probe and windscreen heat are on, and the boots are cycling.'],
+  bad:[{n:'Separator stays shut',tag:'stuck',hit:'sep',dead:'grit',on:'gritin',t:'With the bypass closed, ice and snow follow the air to the engine intake screen and can block it.',c:'An inertial separator caution. Watch for falling torque, and leave the icing conditions.'},
+       {n:'Boots fail',show:'iceW',hit:'bootL bootR bootT',off:'bleed',dead:'bL bR bT',t:'Ice stays on the leading edges. The wing makes less lift, more drag, and stalls at a higher speed.',c:'A de-ice boots caution, and speed falling at the same power. Fly faster and leave the icing conditions.'}]},
  fuel:{start:'all',in:[[3.9,-.35,0],2.7,48,30],parts:'mainL mainR coll jet boost flines mline fsov lpp fcu noz',flows:'pL pR pM mL mR',ctx:'comb agb comp rgb',
-  ok:['The engine-driven pump pulls fuel forward and sends some back. That returned fuel powers jet pumps, which push more fuel forward. It runs itself, with no electricity.','Both sides stay level. Boost pumps sit in AUTO and stay off.'],
-  bad:[{n:'Low pressure pump fails',hit:'lpp',off:'jet mline',dead:'mL mR',t:'No pump means no returned fuel, so both jet pumps stop as well. A pressure switch turns on the electric boost pumps, which feed the engine instead.',c:'A brief low fuel pressure warning, then the boost pump lights come on. The engine may not even flicker.'},
-       {n:'Left jet pump fails',left:1,off:'mainL',hit:'jet',dead:'pL mL',t:'The left side stops delivering, so the engine draws mostly from the right and the wings go out of balance.',c:'The left gauge stays put as the right one falls. The left boost pump then starts automatically to level them.'}]},
+  ok:['The engine-driven pump pulls fuel forward and sends some back. The returned fuel powers jet pumps, which push more fuel forward. This needs no electricity.','Both sides stay level. The boost pumps are set to AUTO and stay off.'],
+  bad:[{n:'Low pressure pump fails',hit:'lpp',off:'jet mline',dead:'mL mR',t:'Without the pump there is no returned fuel, so both jet pumps stop as well. A pressure switch turns on the electric boost pumps, which feed the engine instead.',c:'A brief low fuel pressure warning, then the boost pump lights come on. The engine may show no change.'},
+       {n:'Left jet pump fails',left:1,off:'mainL',hit:'jet',dead:'pL mL',t:'The left side stops delivering, so the engine draws mostly from the right and the fuel becomes unbalanced.',c:'The left gauge stays still as the right one falls. The left boost pump then starts automatically to level them.'}]},
  electrics:{start:'all',in:[[3.2,-.05,0],1.35,50,28],parts:'g1 g2 tie b1 b2 bat eps disp proph cab pw',flows:'v1 v2 vB vC vD vH',ctx:'agb comp comb',
-  ok:['Two generators each feed their own side. The bus tie between them stays open, so a fault on one side cannot take down the other.','About 28 volts on both sides and a small charge into the batteries.'],
-  bad:[{n:'Generator 2 fails',hit:'g2',off:'cab b2',dead:'v2 vC',t:'The bus tie closes, so generator 1 feeds both sides. The non-essential and cabin buses are dropped to protect it.',c:'A generator caution, and the cabin loses its comforts. Flying is unaffected.'},
-       {n:'Both generators fail',hit:'g1 g2',off:'cab b2 proph',dead:'v1 v2 vC vH',on:'vB',t:'The two batteries in the tail carry the essential bus, for about half an hour. The small emergency battery then keeps the standby instrument alive.',c:'Battery discharge shows and volts slowly drop. Leave icing, because propeller heat is gone.'}]},
+  ok:['Two generators each feed their own side. The bus tie between them stays open, so a fault on one side does not affect the other.','About 28 volts on both sides and a small charge into the batteries.'],
+  bad:[{n:'Generator 2 fails',hit:'g2',off:'cab b2',dead:'v2 vC',t:'The bus tie closes, so generator 1 feeds both sides. The non-essential and cabin buses are dropped to protect it.',c:'A generator caution. Cabin services stop, but the flight is not affected.'},
+       {n:'Both generators fail',hit:'g1 g2',off:'cab b2 proph',dead:'v1 v2 vC vH',on:'vB',t:'The two batteries in the tail carry the essential bus, for about half an hour. The small emergency battery then keeps the standby instrument alive.',c:'Battery discharge shows and volts slowly drop. Leave icing conditions, because propeller heat is lost.'}]},
  instruments:{start:'all',in:[[3.9,-.05,0],1.5,132,30],parts:'pfdL pfdR mfd esis chA chB pitL pitR sta ppl spl dat sbl',flows:'aL aR sL sR dL dR sb',ctx:'',
-  ok:['Two independent chains. Each has its own pitot probe and computer, and drives its own screen. The standby instrument takes air directly and skips the computers.','Left, right and standby all agree.'],
-  bad:[{n:'Left pitot blocked',tag:'blocked',hit:'pitL',off:'ppl chA pfdL',dead:'aL dL',t:'Channel A receives a bad pressure and passes a wrong airspeed to the left screen and autopilot.',c:'An airspeed mismatch message. Two against one: if the right screen and the standby agree, the left is wrong.'},
-       {n:'Channel A fails',hit:'chA',off:'pfdL',dead:'dL',t:'The left computer stops. Pressure is still arriving, but nothing turns it into a picture.',c:'Red crosses on the left screen. Switch the left side to channel B and check it against the standby.'}]}
+  ok:['There are two independent channels. Each has its own pitot probe and computer, and drives its own screen. The standby instrument takes air pressure directly, without using the computers.','Left, right and standby all agree.'],
+  bad:[{n:'Left pitot blocked',tag:'blocked',hit:'pitL',off:'ppl chA pfdL',dead:'aL dL',t:'Channel A receives a bad pressure and passes a wrong airspeed to the left screen and autopilot.',c:'An airspeed mismatch message. If the right screen and the standby agree, the left is wrong.'},
+       {n:'Channel A fails',hit:'chA',off:'pfdL',dead:'dL',t:'The left computer stops. It still receives air pressure but no longer sends data to the left screen.',c:'Red crosses on the left screen. Switch the left side to channel B and check it against the standby.'}]}
 }},
 
 a220:{name:'Airbus A220-300',note:'Twin jet, fly-by-wire',size:38.7,mid:[19.3,1.2,0],
@@ -425,12 +447,12 @@ build({shell,part,only,flow}){
   const E=f=>both(f);
   part('fan','Fan','Makes most of the thrust by pushing air around the core.',C.dark,...E(m=>merge([blades(12.35,ey,m*ez,.25,.97,18,.4,42,.05),turn([[11.95,.01],[12.1,.15],[12.3,.27],[12.45,.29],[12.45,0]],ey,m*ez)])));
   part('gear','Fan gearbox','Lets the fan turn about three times slower than its turbine.',C.fuel,...E(m=>turn([[12.6,0],[12.6,.34],[12.9,.34],[12.9,0]],ey,m*ez)));
-  part('lpc','Low pressure compressor','First squeeze for the core air.',C.air,...E(m=>merge([13.02,13.17,13.32].map(s=>blades(s,ey,m*ez,.24,.56,24,.13,38,.12)))));
+  part('lpc','Low pressure compressor','The first compressor that the core air passes through.',C.air,...E(m=>merge([13.02,13.17,13.32].map(s=>blades(s,ey,m*ez,.24,.56,24,.13,38,.12)))));
   part('hpc','High pressure compressor','Eight stages of compression. Bleed air is tapped from here.',C.air,...E(m=>merge([0,1,2,3,4,5].map(i=>blades(13.52+i*.12,ey,m*ez,.18,.46-i*.03,24,.1,38,.12)))));
-  part('cmb','Combustor','Fuel burns here without stopping.',C.fuel,...E(m=>turn([[14.25,.24],[14.25,.42],[14.55,.46],[14.62,.4],[14.62,.24],[14.25,.24]],ey,m*ez)));
+  part('cmb','Combustor','Fuel burns here continuously.',C.fuel,...E(m=>turn([[14.25,.24],[14.25,.42],[14.55,.46],[14.62,.4],[14.62,.24],[14.25,.24]],ey,m*ez)));
   part('hpt','High pressure turbine','Drives the high pressure compressor.',C.hot,...E(m=>merge([14.72,14.84].map(s=>blades(s,ey,m*ez,.2,.46,28,.1,-38,.14)))));
   part('lpt','Low pressure turbine','Drives the fan through the gearbox.',C.hot,...E(m=>merge([15.0,15.13,15.26].map((s,i)=>blades(s,ey,m*ez,.18,.5+i*.02,28,.11,-38,.14)).concat(turn([[15.35,.3],[15.8,.24],[16.4,.03]],ey,m*ez)))));
-  part('shaft','Shafts','One runs inside the other, so each turns at its own best speed.',C.metal,...E(m=>rod([12.4,ey,m*ez],[15.35,ey,m*ez],.09)));
+  part('shaft','Shafts','One runs inside the other, so each can turn at its own speed.',C.metal,...E(m=>rod([12.4,ey,m*ez],[15.35,ey,m*ez],.09)));
   for(const [k,m] of [['L',-1],['R',1]]){
     flow('by'+k,[[11.2,ey+.75,m*ez],[12.4,ey+.8,m*ez],[13.8,ey+.93,m*ez],[15.2,ey+.82,m*ez],[16.8,ey+.75,m*ez]],{c:C.air,gap:.55,size:.16});flow('bz'+k,[[11.2,ey-.75,m*ez],[12.4,ey-.8,m*ez],[13.8,ey-.93,m*ez],[15.2,ey-.82,m*ez],[16.8,ey-.75,m*ez]],{c:C.air,gap:.55,size:.16});
     flow('co'+k,[[14.4,ey+.34,m*ez],[15.0,ey+.38,m*ez],[15.6,ey+.38,m*ez],[17.2,ey+.3,m*ez]],{c:C.hot,gap:.4,size:.15})}
@@ -445,21 +467,21 @@ build({shell,part,only,flow}){
   part('win','Heated windows','Electric, kept warm all the time.',C.elec,F.patch(1.52,2.53,44,89,.04),F.patch(1.52,2.53,91,136,.04));
   const pr=(s,a)=>{const p=F.pt(s,a*D),q=F.pt(s,a*D,.3);return merge([rod([-p.x,p.y,p.z],[-q.x,q.y,q.z],.07),rod([-q.x+.05,q.y,q.z],[-q.x-.35,q.y,q.z],.06)])};
   part('prh','Heated air data probes','Electric heat starts with the engines.',C.elec,pr(2.7,172),pr(2.9,196),pr(2.7,8),pr(2.9,-16));
-  part('det','Ice detectors','Sense ice and switch protection on automatically.',C.air,pr(3.8,205),pr(3.8,-25));
+  part('det','Ice detectors','Detect ice and switch the protection on automatically.',C.air,pr(3.8,205),pr(3.8,-25));
   for(const [k,m] of [['L',-1],['R',1]]){flow('w'+k,[...w1(m),...w2(m).slice(1)],{c:C.hot,gap:1.1,size:.24});flow('l'+k,w3(m),{c:C.hot,gap:.6,size:.2})}
   only('iceS','Ice on the left wing','Only one side is clean, so lift is uneven.',C.ice,...[[6.3,9.4],[9.5,12.7],[12.8,16.1]].map(([a,b])=>wpatch(W,-1,a,b,0,.08,1.5,false,.05)));
-  only('iceC','Ice on the inlet','Can break off and be swallowed by the fan.',C.ice,ring(11.68,ey,-ez,1.06,.15));
+  only('iceC','Ice on the inlet','Can break off and go into the fan.',C.ice,ring(11.68,ey,-ez,1.06,.15));
   /* fuel */
   part('mnL','Left main tank','Sealed wing structure, filled with fuel.',C.fuel,wpatch(W,-1,3.3,13.9,.16,.6,.86));part('mnR','Right main tank','Sealed wing structure, filled with fuel.',C.fuel,wpatch(W,1,3.3,13.9,.16,.6,.86));
   part('ctr','Centre tank','Between the wings. Its fuel is moved out to the main tanks first.',C.motive,box(16.6,-1.32,0,3.4,.85,3.0));
   part('col','Collector tanks','At the inner end of each main tank, always kept full.',C.hot,...both(m=>wpatch(W,m,2.0,3.15,.2,.58,.88)));
-  part('srg','Surge tanks','Near the tips. Catch overflow and vent the system.',C.air,...both(m=>wpatch(W,m,14.1,16,.16,.6,.86)));
-  part('ejL','Left ejector pump','Main feed for the left engine. No moving parts.',C.air,rod([16.6,-1.0,-2.6],[15.6,-1.0,-2.6],.24,.12));part('ejR','Right ejector pump','Main feed for the right engine. No moving parts.',C.air,rod([16.6,-1.0,2.6],[15.6,-1.0,2.6],.24,.12));
-  part('acp','AC boost pumps','One in each collector. Backup feed, and used to move fuel across.',C.elec,...both(m=>rod([17.1,-1.35,m*2.4],[17.1,-.75,m*2.4],.24)));
+  part('srg','Surge tanks','Near the wing tips. They catch overflow and vent the system.',C.air,...both(m=>wpatch(W,m,14.1,16,.16,.6,.86)));
+  part('ejL','Left ejector pump','The main fuel feed for the left engine. It has no moving parts.',C.air,rod([16.6,-1.0,-2.6],[15.6,-1.0,-2.6],.24,.12));part('ejR','Right ejector pump','The main fuel feed for the right engine. It has no moving parts.',C.air,rod([16.6,-1.0,2.6],[15.6,-1.0,2.6],.24,.12));
+  part('acp','AC boost pumps','One in each collector. Used as a backup feed and to move fuel across.',C.elec,...both(m=>rod([17.1,-1.35,m*2.4],[17.1,-.75,m*2.4],.24)));
   const fe=m=>[[15.6,-1.0,m*2.6],[15.2,-.95,m*3.6],[15.4,-.85,m*5.1],[14.6,-1.15,m*ez],[14.0,ey+.7,m*ez],[13.9,ey-.4,m*(ez-.65)]],xf=[[16.9,-1.0,-2.6],[17.4,-.75,-1.4],[17.4,-.75,1.4],[16.9,-1.0,2.6]],ap=[[17.1,-1.1,-2.4],[18.6,-1.0,-1.2],[22,-1.35,-.7],[29,-.9,-.3],[34,.6,0],[35.4,1.15,0]];
   part('fdL','Left feed line','Collector to left engine.',C.fuel,pipe(fe(-1),.1));part('fdR','Right feed line','Collector to right engine.',C.fuel,pipe(fe(1),.1));
   part('xfd','Crossfeed line and valve','Joins the two sides to move fuel or fix an imbalance.',C.dark,pipe(xf,.09),ball(17.4,-.75,0,.24));
-  part('edp','Engine-driven pumps','On each engine. Their pressure also powers the ejectors.',C.metal,...both(m=>rod([13.7,ey-.72,m*(ez-.6)],[14.2,ey-.72,m*(ez-.6)],.24)));
+  part('edp','Engine-driven pumps','One on each engine. Their pressure also powers the ejectors.',C.metal,...both(m=>rod([13.7,ey-.72,m*(ez-.6)],[14.2,ey-.72,m*(ez-.6)],.24)));
   part('apuf','APU feed line','Runs along the belly to the small engine in the tail.',C.fuel,pipe(ap,.08));
   flow('kL',fe(-1),{c:C.fuel,gap:.8,size:.22});flow('kR',fe(1),{c:C.fuel,gap:.8,size:.22});flow('kX',xf.slice().reverse(),{c:C.fuel,gap:.7,size:.2,only:1});flow('kC',[[16.4,-1.1,-1.2],[16.4,-1.0,-2],[16.6,-.95,-3.6]],{c:C.motive,gap:.6,size:.2});flow('kD',[[16.4,-1.1,1.2],[16.4,-1.0,2],[16.6,-.95,3.6]],{c:C.motive,gap:.6,size:.2});flow('kA',ap,{c:C.fuel,gap:1.5,size:.2});
   only('leak','Leaking fuel','Lost overboard. Often seen as a trail behind the wing.',C.hot,rod([17.6,-.75,-7.4],[21.6,-.95,-7.4],.05,.32));
@@ -468,45 +490,45 @@ build({shell,part,only,flow}){
   part('apu','APU and its generator','A small jet engine in the tail cone, for the ground and as a backup.',C.elec,turn([[35.3,.05],[35.4,.34],[36.4,.36],[37.2,.26],[38.5,.14]],1.2),rod([35.0,1.2,0],[35.4,1.2,0],.26));
   part('rat','Ram air turbine','A small propeller stowed in the right side of the belly fairing.',C.dark,box(19.6,-1.9,1.35,1.1,.3,.4));
   only('ratd','Ram air turbine, deployed','Drops into the airflow and spins to make emergency power.',C.hot,rod([19.6,-1.9,1.4],[19.1,-3.0,1.9],.11),blades(18.85,-3.05,1.92,.05,.95,2,.34,62),turn([[18.6,.02],[18.75,.2],[19.4,.22],[19.6,.05]],-3.05,1.92));
-  part('ep1','Left AC bus and rectifier','Shares out AC, and converts some to 28 volts DC.',C.elec,box(6.4,-1.05,-.85,1.5,.55,.5));part('ep2','Right AC bus and rectifier','Mirror of the left side.',C.elec,box(6.4,-1.05,.85,1.5,.55,.5));
-  part('ep3','Essential bus and rectifier','What you need to fly and land. The last bus standing.',C.dc,box(6.4,-1.05,0,1.5,.55,.6));
-  part('nic','Two batteries','24 volt nickel-cadmium. Bridge the gap until another source arrives.',C.dc,...both(m=>box(4.6,-1.05,m*.35,.7,.45,.45)));
+  part('ep1','Left AC bus and rectifier','Distributes AC power and converts some of it to 28 volts DC.',C.elec,box(6.4,-1.05,-.85,1.5,.55,.5));part('ep2','Right AC bus and rectifier','Does the same job for the right side.',C.elec,box(6.4,-1.05,.85,1.5,.55,.5));
+  part('ep3','Essential bus and rectifier','Powers what is needed to fly and land. It is the last bus to lose power.',C.dc,box(6.4,-1.05,0,1.5,.55,.6));
+  part('nic','Two batteries','24 volt nickel-cadmium. They supply power until another source is available.',C.dc,...both(m=>box(4.6,-1.05,m*.35,.7,.45,.45)));
   part('scr','Flight deck displays','Five large screens.',C.screen,...[-.95,-.32,.32,.95].map(z=>box(2.75,.18,z,.12,.42,.58)),box(2.95,-.28,0,.12,.42,.58));
-  part('gal','Galleys and cabin','Ovens, lights and entertainment. First to be switched off.',C.fuel,box(17,1.55,0,22,.08,.5),box(5.4,.05,1.0,.7,1.5,.5),box(28.4,.05,0,.8,1.5,1.6));
+  part('gal','Galleys and cabin','Ovens, lights and entertainment. These are switched off first.',C.fuel,box(17,1.55,0,22,.08,.5),box(5.4,.05,1.0,.7,1.5,.5),box(28.4,.05,0,.8,1.5,1.6));
   const gl=m=>[[13.6,ey+.6,m*ez],[14.6,-1.2,m*ez],[15.7,-.9,m*4.6],[14.6,-1.15,m*1.6],[11,-1.45,m*.9],[7.1,-1.05,m*.85]],ga=[[35,1.15,0],[31,-.2,0],[25,-1.55,0],[14,-1.65,0],[8,-1.45,0],[7.1,-1.1,.0]],gr=[[19.4,-1.85,1.3],[16,-1.85,.9],[10,-1.7,.4],[7.1,-1.15,.1]],gd=[[5.7,-1.0,0],[4.2,-.6,0],[3.1,-.1,0]];
   part('cbl','Main cables','Generators at the wings, distribution in the belly.',C.elec,...both(m=>pipe(gl(m),.075)),pipe(ga,.065),pipe(gd,.065),pipe([[7.0,-.85,.85],[8.2,.4,1.5],[10,1.5,.3]],.055));
   flow('hL',gl(-1),{c:C.elec,gap:1.1,size:.23});flow('hR',gl(1),{c:C.elec,gap:1.1,size:.23});flow('hA',ga,{c:C.elec,gap:1.6,size:.23,only:1});flow('hT',gr,{c:C.hot,gap:.9,size:.24,only:1});flow('hD',gd,{c:C.dc,gap:.7,size:.2});flow('hG',[[7.0,-.85,.85],[8.2,.4,1.5],[10,1.5,.3]],{c:C.elec,gap:.8,size:.2});
   /* instruments */
   const pn=(s,a)=>{const p=F.pt(s,a*D);return[-p.x,p.y,p.z]};
-  part('ad1','Air data probe 1','Left side. Measures speed, height and airflow angle for the left pilot.',C.air,pr(2.7,172));part('ad2','Air data probe 2','Right side. Feeds the right pilot.',C.air,pr(2.7,8));part('ad3','Air data probe 3','Lower left. Feeds the standby instrument.',C.stat,pr(2.9,196));part('ad4','Air data probe 4','Lower right. A spare, ready to replace another.',C.box,pr(2.9,-16));
+  part('ad1','Air data probe 1','Left side. Measures speed, height and airflow angle for the left pilot.',C.air,pr(2.7,172));part('ad2','Air data probe 2','Right side. Feeds the right pilot.',C.air,pr(2.7,8));part('ad3','Air data probe 3','Lower left. Feeds the standby instrument.',C.stat,pr(2.9,196));part('ad4','Air data probe 4','Lower right. A spare that can replace any of the others.',C.box,pr(2.9,-16));
   part('du1','Left flight display','Speed, attitude and height for the left pilot.',C.screen,box(2.75,.18,-.95,.12,.42,.58));part('du4','Right flight display','The same picture from separate probes.',C.screen,box(2.75,.18,.95,.12,.42,.58));part('du','Centre displays','Engines, warnings, maps and system pages.',C.box,...[-.32,.32].map(z=>box(2.75,.18,z,.12,.42,.58)),box(2.95,-.28,0,.12,.42,.58));
-  part('isi','Standby instrument','Small, self-contained, between the main screens.',C.stat,box(2.72,.52,0,.14,.18,.22));
-  part('dmc','Data computers','Compare all four probes and send the best data onward.',C.box,...both(m=>box(4.7,-1.0,m*.5,.7,.45,.5)));
+  part('isi','Standby instrument','A small, separate instrument between the main screens.',C.stat,box(2.72,.52,0,.14,.18,.22));
+  part('dmc','Data computers','Compare all four probes and send the best data to the displays.',C.box,...both(m=>box(4.7,-1.0,m*.5,.7,.45,.5)));
   const pd=(s,a,z)=>[pn(s,a),[3.4,-.7,z*1.9],[4.4,-1.0,z]],q1=pd(2.7,172,-.5),q2=pd(2.7,8,.5),q3=pd(2.9,196,-.4),q4=pd(2.9,-16,.4),z1=[[4.4,-.85,-.5],[3.6,-.3,-.95],[2.85,.1,-.95]],z2=[[4.4,-.85,.5],[3.6,-.3,.95],[2.85,.1,.95]],z3=[[4.4,-.8,-.3],[3.5,.05,-.1],[2.8,.5,0]];
   part('dl','Data cables','Pressure becomes digital data at the probe itself, so there are no air pipes to block.',C.elec,...[q1,q2,q3,q4,z1,z2,z3].map(p=>pipe(p,.04)));
   flow('i1',q1,{c:C.air,gap:.45,size:.11});flow('i2',q2,{c:C.air,gap:.45,size:.11});flow('i3',q3,{c:C.stat,gap:.45,size:.11});flow('i4',q4,{c:C.metal,gap:.45,size:.11});flow('o1',z1,{c:C.air,gap:.45,size:.11});flow('o2',z2,{c:C.air,gap:.45,size:.11});flow('o3',z3,{c:C.stat,gap:.45,size:.11});
 },
 sys:{
  engine:{start:'in',in:[[13.9,-2.1,-5.3],2.9,48,12],parts:'fan gear lpc hpc cmb hpt lpt shaft',flows:'byL bzL coL byR bzR coR',ctx:'',
-  ok:['Two Pratt & Whitney PW1500G geared turbofans. About twelve parts of air go round the core for every one that goes through it.','N1 shows fan speed and EGT shows exhaust temperature. Both engines should match.'],
-  bad:[{n:'Left engine stalls',left:1,tag:'stalled',hit:'hpc lpc',slow:'coL byL bzL',t:'This is a compressor stall. The smooth airflow through the compressor breaks down and can briefly reverse. Causes include damage, ice and disturbed air.',c:'Loud bangs, vibration and a rising EGT. Pulling the thrust lever back often clears it.'},
-       {n:'Left engine flames out',left:1,tag:'flame out',hit:'cmb',off:'hpt lpt hpc lpc gear fan shaft',dead:'coL byL bzL',t:'The flame goes out and the core runs down, taking that engine\'s generator, bleed air and fuel pump with it.',c:'N1 and EGT fall and the nose swings towards the dead engine. The other engine can fly the aircraft to a landing.'}]},
+  ok:['The engines are two Pratt & Whitney PW1500G geared turbofans. About twelve parts of air go round the core for every one that goes through it.','N1 shows fan speed and EGT shows exhaust temperature. Both engines should match.'],
+  bad:[{n:'Left engine stalls',left:1,tag:'stalled',hit:'hpc lpc',slow:'coL byL bzL',t:'In a compressor stall, the smooth airflow through the compressor breaks down and can briefly reverse. Causes include damage, ice and disturbed air.',c:'Loud bangs, vibration and a rising EGT. Pulling the thrust lever back often clears it.'},
+       {n:'Left engine flames out',left:1,tag:'flame out',hit:'cmb',off:'hpt lpt hpc lpc gear fan shaft',dead:'coL byL bzL',t:'The flame goes out and the core slows down. The generator, bleed air and fuel pump on that engine are lost too.',c:'N1 and EGT fall and the nose swings towards the dead engine. The other engine can fly the aircraft to a landing.'}]},
  icing:{start:'all',in:[[16.5,-.9,-8.5],6.4,42,30],parts:'cowlL cowlR slL slR sl1 wavL wavR bdL bdR win prh det iceS iceC',flows:'wL wR lL lR',ctx:'hpc fan',
-  ok:['There is no carburettor, so no carb icing. Hot bleed air from the engines warms the inlet lips and outer slats, and electricity warms the windows and probes.','Left in AUTO, the ice detectors do the switching. You just see that it is active.'],
+  ok:['There is no carburettor, so carb icing cannot happen. Hot bleed air from the engines warms the inlet lips and outer slats, and electricity warms the windows and probes.','In AUTO, the ice detectors switch the system on and off. The display shows when it is active.'],
   bad:[{n:'Left wing valve stuck shut',tag:'stuck',show:'iceS',hit:'wavL',off:'slL bdL',dead:'wL',t:'No hot air reaches the left slats, so ice builds on one wing only. That wing gives less lift and stalls first.',c:'An amber wing anti-ice caution. Leave icing conditions, and add speed for landing if ice remains.'},
-       {n:'Left cowl anti-ice fails',show:'iceC',hit:'cowlL',dead:'lL',t:'Ice grows on the inlet lip, spoils the air entering the fan, then breaks off and goes through the engine.',c:'An amber cowl anti-ice caution, perhaps vibration on that engine. Get out of the ice.'}]},
+       {n:'Left cowl anti-ice fails',show:'iceC',hit:'cowlL',dead:'lL',t:'Ice grows on the inlet lip, spoils the air entering the fan, then breaks off and goes through the engine.',c:'An amber cowl anti-ice caution, and possibly vibration on that engine. Leave the icing conditions.'}]},
  fuel:{start:'all',in:[[16.2,-1.2,0],6.6,42,34],parts:'mnL mnR ctr col srg ejL ejR acp fdL fdR edp xfd apuf leak',flows:'kL kR kX kC kD kA',ctx:'cmb hpc apu',
-  ok:['Three tanks hold about 21,900 litres. Each engine drinks from its own side: main tank, collector, ejector pump, engine. The centre tank empties into the mains first.','Left and right stay balanced, and the fuel used plus fuel remaining equals what you started with.'],
-  bad:[{n:'Left ejector pump fails',hit:'ejL',slow:'kL',t:'Feed pressure drops on the left. The electric boost pump in the same collector tank starts by itself and takes over.',c:'A low-level message. The engine carries on as if nothing happened.'},
-       {n:'Fuel leak, left wing',tag:'leaking',show:'leak',hit:'mnL',t:'Fuel leaves faster than the engine burns it. Opening the crossfeed to fix the imbalance could feed good fuel into the leak.',c:'An imbalance caution, and the fuel no longer adds up. Find out why before you balance anything.'}]},
+  ok:['Three tanks hold about 21,900 litres. Each engine is fed from its own side, through the main tank, collector and ejector pump. The centre tank empties into the main tanks first.','Left and right stay balanced, and the fuel used plus fuel remaining equals what you started with.'],
+  bad:[{n:'Left ejector pump fails',hit:'ejL',slow:'kL',t:'Feed pressure drops on the left. The electric boost pump in the same collector tank starts automatically and takes over.',c:'A low-level message. The engine keeps running normally.'},
+       {n:'Fuel leak, left wing',tag:'leaking',show:'leak',hit:'mnL',t:'Fuel leaves faster than the engine burns it. Opening the crossfeed to fix the imbalance could send more fuel to the leak.',c:'An imbalance caution, and fuel used plus fuel remaining no longer equals the starting amount. Find the cause before you balance the tanks.'}]},
  electrics:{start:'all',in:[[8.5,-1.1,0],5.6,46,30],parts:'vfL vfR apu rat ratd ep1 ep2 ep3 nic scr gal cbl',flows:'hL hR hA hT hD hG',ctx:'hpc fan',
-  ok:['Each engine generator feeds its own AC bus. Rectifiers turn some of that AC into 28 volts DC for computers and screens, and to charge the batteries.','Nothing to do. Transfers between sources happen automatically.'],
-  bad:[{n:'Left generator lost',hit:'vfL',off:'gal',dead:'hL hG',on:'hA',t:'The right generator covers the left bus, and the APU generator can be started to share the load. Galley power may be cut to save capacity.',c:'A generator caution. The screens stay lit.'},
-       {n:'Both AC buses lost',show:'ratd',hit:'vfL vfR',off:'gal ep1 ep2',dead:'hL hR hG',on:'hT',t:'The ram air turbine drops out by itself and spins in the airflow. It feeds the essential bus and also gives hydraulic pressure. Batteries fill the gap while it spins up.',c:'Many screens go dark and only the essential ones stay on. Keep your speed up, because the turbine needs airflow.'}]},
+  ok:['Each engine generator feeds its own AC bus. Rectifiers turn some of that AC into 28 volts DC for computers and screens, and to charge the batteries.','No action is needed. Power transfers between sources automatically.'],
+  bad:[{n:'Left generator lost',hit:'vfL',off:'gal',dead:'hL hG',on:'hA',t:'The right generator covers the left bus, and the APU generator can be started to share the load. Galley power may be cut to save capacity.',c:'A generator caution. The screens stay on.'},
+       {n:'Both AC buses lost',show:'ratd',hit:'vfL vfR',off:'gal ep1 ep2',dead:'hL hR hG',on:'hT',t:'The ram air turbine deploys automatically and spins in the airflow. It feeds the essential bus and also provides hydraulic pressure. The batteries supply power while it speeds up.',c:'Only the essential screens stay on. Keep your speed up, because the turbine needs airflow.'}]},
  instruments:{start:'in',in:[[3.2,-.1,0],2.7,128,30],parts:'ad1 ad2 ad3 ad4 dmc du1 du4 du isi dl',flows:'i1 i2 i3 i4 o1 o2 o3',ctx:'',
-  ok:['Four smart probes measure air pressure and turn it into data on the spot. Computers compare them and send each pilot, and the standby, a separate source.','Both pilots\' screens and the standby agree.'],
-  bad:[{n:'Probe 1 fails',hit:'ad1',off:'du1',dead:'i1 o1',t:'The left display loses its normal source. The computers switch it to another probe, which is why there is a spare.',c:'An air data caution. Compare the left screen with the right and with the standby.'},
-       {n:'A display goes blank',hit:'du1',dead:'o1',t:'The data is fine, only the screen has failed. The remaining displays rearrange so the flight picture is always shown.',c:'One dark screen, and the flight display jumps to its neighbour.'}]}
+  ok:['Four probes measure air pressure and convert it to digital data. Computers compare them and give each pilot and the standby instrument a separate source.','Both pilots\' screens and the standby agree.'],
+  bad:[{n:'Probe 1 fails',hit:'ad1',off:'du1',dead:'i1 o1',t:'The left display loses its normal source. The computers switch it to another probe.',c:'An air data caution. Compare the left screen with the right and with the standby.'},
+       {n:'A display goes blank',hit:'du1',dead:'o1',t:'Only the screen has failed, and the data is still good. The remaining displays rearrange so the flight picture is always shown.',c:'One screen goes dark, and the flight display moves to the one next to it.'}]}
 }}
 };
 const SYS=[['engine','Engine'],['icing','Icing'],['fuel','Fuel'],['electrics','Electrics'],['instruments','Instruments']];
@@ -514,7 +536,7 @@ const SYS=[['engine','Engine'],['icing','Icing'],['fuel','Fuel'],['electrics','E
 /* ============ 4. Renderer: one scene, drawn shaded on the left and as a flat line drawing on the right ============ */
 function start(saved){
 const words=s=>s?s.split(' '):[],still=matchMedia('(prefers-reduced-motion:reduce)').matches,stage=$('stage');
-const st=Object.assign({ac:'c152',sys:'engine',bad:-1,solid:false,snap:false},saved&&saved.ac in CRAFT?saved:{});
+const st=Object.assign({ac:'c152',sys:'engine',bad:-1,only:0},saved&&saved.ac in CRAFT?saved:{});
 let R;try{R=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){$('wait').textContent='This browser could not start 3D graphics (WebGL). Try another browser or turn on hardware acceleration.';return}
 $('wait').remove();
 R.autoClear=false;R.setClearColor(0,0);stage.prepend(R.domElement);
@@ -522,26 +544,26 @@ const world=new T.Scene();world.add(new T.HemisphereLight(0xffffff,0x9fb0c2,.78)
 const sun=new T.DirectionalLight(0xffffff,.62);world.add(sun,sun.target);
 const persp=new T.PerspectiveCamera(26,1,.05,200),flat=new T.OrthographicCamera(-1,1,1,-1,-100,200);
 const dark=()=>getComputedStyle(document.body).colorScheme!=='x'&&(document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches));
-const skinU={solid:{value:0},body:{value:new T.Color()},rim:{value:new T.Color()},glass:{value:new T.Color()},lit:{value:new T.Vector3(.3,.9,.4)}};
+const skinU={body:{value:new T.Color()},rim:{value:new T.Color()},glass:{value:new T.Color()},lit:{value:new T.Vector3(.3,.9,.4)}};
 function paint(){const d=dark();skinU.body.value.set(d?'#7f95ab':'#cbd8e5');skinU.rim.value.set(d?'#cfe0f2':'#1d4674');skinU.glass.value.set(d?'#6fa9dd':'#5b8fc4')}
 paint();new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
 const skinMat=g=>new T.ShaderMaterial({uniforms:{...skinU,g:{value:g?1:0},hot:{value:0}},transparent:true,side:T.DoubleSide,depthFunc:T.LessEqualDepth,depthWrite:false,
   vertexShader:'varying vec3 n,v,w;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;w=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*p;}',
-  fragmentShader:'uniform float solid,g,hot;uniform vec3 body,rim,glass,lit;varying vec3 n,v,w;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));float e=pow(f,1.9);vec3 wn=normalize(w);if(dot(normalize(n),normalize(v))<0.)wn=-wn;float d=.62+.38*max(0.,dot(wn,normalize(lit)));vec3 b=mix(body,glass,g*.8);vec3 c=mix(mix(b*(.72+.4*d),rim,e*.85),mix(b,vec3(.94,.96,.98),(1.-g)*.6)*d*1.06,solid);c=mix(c,vec3(1.,.72,.2),hot*.35);float a=mix(.2+.2*g+.62*e,1.,solid);gl_FragColor=vec4(c,a+hot*.12);}'});
+  fragmentShader:'uniform float g,hot;uniform vec3 body,rim,glass,lit;varying vec3 n,v,w;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));float e=pow(f,1.9);vec3 wn=normalize(w);if(dot(normalize(n),normalize(v))<0.)wn=-wn;float d=.62+.38*max(0.,dot(wn,normalize(lit)));vec3 b=mix(body,glass,g*.8);vec3 c=mix(b*(.72+.4*d),rim,e*.85);c=mix(c,vec3(1.,.72,.2),hot*.35);float a=.2+.2*g+.62*e;gl_FragColor=vec4(c,a+hot*.12);}'});
 const depthOnly=new T.MeshBasicMaterial({colorWrite:false,transparent:true,side:T.DoubleSide});
 const flatMat=(id,c)=>new T.ShaderMaterial({uniforms:{c:{value:new T.Color(c)},id:{value:id/255}},side:T.DoubleSide,blending:T.NoBlending,
   vertexShader:'void main(){vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:'uniform vec3 c;uniform float id;void main(){gl_FragColor=vec4(c,id);}'});
 const opt={minFilter:T.NearestFilter,magFilter:T.NearestFilter,format:T.RGBAFormat},ra=new T.WebGLRenderTarget(4,4,opt),rb=new T.WebGLRenderTarget(4,4,opt);
-const ink=new T.ShaderMaterial({uniforms:{a:{value:ra.texture},b:{value:rb.texture},px:{value:new T.Vector2()},solid:{value:0}},depthTest:false,depthWrite:false,blending:T.NoBlending,transparent:true,
+const ink=new T.ShaderMaterial({uniforms:{a:{value:ra.texture},b:{value:rb.texture},px:{value:new T.Vector2()}},depthTest:false,depthWrite:false,blending:T.NoBlending,transparent:true,
   vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`varying vec2 u;uniform sampler2D a,b;uniform vec2 px;uniform float solid;
+  fragmentShader:`varying vec2 u;uniform sampler2D a,b;uniform vec2 px;
   float edge(sampler2D t,float k,float w){float e=0.;for(int i=0;i<12;i++){float q=float(i)*.5236;e+=step(.002,abs(texture2D(t,u+vec2(cos(q),sin(q))*px*w).a-k));}return smoothstep(.08,.5,e/12.);}
   float halo(){float e=0.;for(int i=0;i<12;i++){float q=float(i)*.5236;vec4 t=texture2D(b,u+vec2(cos(q),sin(q))*px*1.25);e+=step(.01,t.r+t.g+t.b);}return e;}
   float thin(float k){float e=0.;for(int i=0;i<8;i++){float q=float(i)*.7854;e+=step(.002,abs(texture2D(b,u+vec2(cos(q),sin(q))*px*4.5).a-k));}return .8*(1.-smoothstep(.55,.75,e/8.));}
   vec4 over(vec4 d,vec3 c,float o){return vec4(c*o,o)+d*(1.-o);}
   void main(){vec4 A=texture2D(a,u),B=texture2D(b,u);vec4 o=vec4(0.);
     o=over(o,vec3(1.),A.a>0.?A.r:0.);o=over(o,vec3(.86,.93,1.),edge(a,A.a,1.5)*.8);
-    if(solid<.5){float ctx=step(B.r+B.g+B.b,.01);if(B.a>0.)o=over(o,mix(B.rgb,vec3(1.),ctx),mix(1.,.08,ctx));float ln=edge(b,B.a,1.25);if(B.a>0.)o=over(o,mix(vec3(.02,.09,.2),vec3(1.),ctx),ln*mix(thin(B.a),.5,ctx));else o=over(o,mix(vec3(.02,.09,.2),vec3(.86,.93,1.),step(halo(),.01)),ln*mix(.85,.4,step(halo(),.01)));}
+    float ctx=step(B.r+B.g+B.b,.01);if(B.a>0.)o=over(o,mix(B.rgb,vec3(1.),ctx),mix(1.,.08,ctx));float ln=edge(b,B.a,1.25);if(B.a>0.)o=over(o,mix(vec3(.02,.09,.2),vec3(1.),ctx),ln*mix(thin(B.a),.5,ctx));else o=over(o,mix(vec3(.02,.09,.2),vec3(.86,.93,1.),step(halo(),.01)),ln*mix(.85,.4,step(halo(),.01)));
     gl_FragColor=o;}`});
 const quad=new T.Mesh(new T.PlaneGeometry(2,2),ink);quad.frustumCulled=false;const inkScene=new T.Scene();inkScene.add(quad);const inkCam=new T.Camera();
 const RED=new T.Color('#e5261f'),GREY=new T.Color('#b4bdc6'),WHITE=new T.Color('#ffffff'),BLACK=new T.Color(0,0,0);
@@ -569,13 +591,13 @@ let cur,S,hot=null,pin=null,vis=new Set();
 const view={yaw:20,pitch:8,r:6,c:new T.Vector3()},goal={yaw:50,pitch:20,r:6,c:new T.Vector3()};let framed='all';
 function frame(which,now){const A=CRAFT[st.ac],sc=10/A.size;framed=which;const f=S.in;
   if(which==='in'){goal.c.set((A.mid[0]-f[0][0])*sc,(f[0][1]-A.mid[1])*sc,f[0][2]*sc);goal.r=f[1]*sc}else{goal.c.set(0,0,0);goal.r=st.ac==='c152'?4.6:4.75}
-  $('z-all').setAttribute('aria-pressed',which==='all');$('z-in').setAttribute('aria-pressed',which==='in');if(now){view.c.copy(goal.c);view.r=goal.r}}
+  $('z-in').setAttribute('aria-pressed',which==='in');if(now){view.c.copy(goal.c);view.r=goal.r}}
 const near=(a,b)=>b+Math.round((a-b)/360)*360;
 function face(y,p){goal.yaw=near(y,view.yaw);goal.yaw=y+Math.round((view.yaw-y)/360)*360;goal.pitch=p}
-function setCraft(k){st.ac=k;view.r=5.2;view.c.set(0,0,0);for(const b in built)built[b].root.visible=false;cur=craft(k);cur.root.visible=true;for(const b of $('craft').children)b.setAttribute('aria-pressed',b.dataset.k===k);setSys(st.sys,false,st.bad)}
+function setCraft(k){st.ac=k;view.r=5.2;view.c.set(0,0,0);for(const b in built)built[b].root.visible=false;cur=craft(k);cur.root.visible=true;$('ac-open').textContent=CRAFT[k].name;$('ac-open').setAttribute('aria-label','Aircraft: '+CRAFT[k].name);setSys(st.sys,false,st.bad)}
 function setSys(k,now,bad=-1){st.sys=k;S=CRAFT[st.ac].sys[k];
   $('tabs').innerHTML=SYS.map(([i,n])=>`<button role="tab" id="tab-${i}" data-k="${i}" aria-selected="${i===k}">${CRAFT[st.ac].sys[i].label||n}</button>`).join('');
-  $('states').innerHTML=[{n:'Working normally'},...S.bad].map((b,i)=>`<button data-i="${i-1}" id="st-${i}" class="${i&&!b.fix?'bad':''}">${b.n}</button>`).join('');
+  $('states').innerHTML=[{n:'Normal'},...S.bad].map((b,i)=>`<button data-i="${i-1}" id="st-${i}" class="${i&&!b.fix?'bad':''}">${b.n}</button>`).join('');
   pin=null;setHot(null);frame(S.start,now);const f=S.in;if(S.start==='in')face(f[2],f[3]);else face(k==='instruments'?128:f[2],k==='icing'?24:28);setBad(bad<S.bad.length?bad:-1)}
 function setBad(i){st.bad=i;const b=S.bad[i]||{},hit=words(b.hit),off=words(b.off),show=words(b.show),ctx=words(S.ctx),mine=words(S.parts),dead=words(b.dead),on=words(b.on),slow=words(b.slow);
   for(const e of $('states').children)e.setAttribute('aria-pressed',+e.dataset.i===i);
@@ -593,12 +615,28 @@ function tint(p){const h=hot&&hot.id===p.id;p.mesh.forEach((m,i)=>{const md=mode
 function setHot(h){const old=hot;hot=h;if(old&&old.id&&cur.part[old.id])tint(cur.part[old.id]);if(h&&h.id&&cur.part[h.id])tint(cur.part[h.id]);
   for(const m of cur?cur.shell:[])m.userData.m3.uniforms.hot.value=h&&h.shell===m.userData.shell?1:0;
   for(const b of $('parts').children)b.classList.toggle('on',!!h&&b.dataset.p===h.id);
-  for(const [t,big] of [['t3',!h||h.pane!==2],['t2',!!h&&h.pane===2]]){const e=$(t);e.replaceChildren();if(!h){e.style.visibility='hidden';continue}
+  for(const [t,big] of [['t3',!h||h.pane!==2],['t2',!!h&&(h.pane===2||st.only===2)]]){const e=$(t);e.replaceChildren();if(!h){e.style.visibility='hidden';continue}
     const b=document.createElement('b');b.textContent=h.id?cur.part[h.id].name:h.shell;e.append(b);if(h.id&&big)e.append(cur.part[h.id].job);e.style.visibility='visible'}
   $('d3').style.visibility=$('d2').style.visibility=h?'visible':'hidden'}
 
-$('craft').innerHTML=Object.entries(CRAFT).map(([k,a])=>`<button data-k="${k}" id="ac-${k}"><b>${a.name}</b><span>${a.note}</span></button>`).join('');
-$('craft').onclick=e=>{const b=e.target.closest('button');if(b){st.bad=-1;setCraft(b.dataset.k)}};
+/* aircraft picker: lists everything in CRAFT, searches name, note and key */
+const plain=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');let found=[],at=0;
+function mark(i){at=i;[...$('ac-list').children].forEach((e,j)=>{e.classList.toggle('on',j===i);if(j===i)e.scrollIntoView({block:'nearest'})});
+  if(found[i])$('ac-find').setAttribute('aria-activedescendant','ac-'+found[i]);else $('ac-find').removeAttribute('aria-activedescendant')}
+function list(){const q=$('ac-find').value.split(/\s+/).map(plain).filter(Boolean);
+  found=Object.keys(CRAFT).filter(k=>{const t=plain(k+' '+CRAFT[k].name+' '+CRAFT[k].note);return q.every(w=>t.includes(w))});
+  $('ac-list').innerHTML=found.map(k=>`<li role="option" id="ac-${k}" data-k="${k}" aria-selected="${k===st.ac}">${CRAFT[k].name}<span>${CRAFT[k].note}</span></li>`).join('');
+  $('ac-none').hidden=found.length>0;mark(q.length?0:Math.max(0,found.indexOf(st.ac)))}
+function openPicker(v,focus=true){$('ac-panel').hidden=!v;$('ac-open').setAttribute('aria-expanded',v);if(v){$('ac-find').value='';list();$('ac-find').focus()}else if(focus)$('ac-open').focus()}
+function choose(k){openPicker(false);if(k!==st.ac){st.bad=-1;setCraft(k)}}
+$('ac-open').onclick=()=>openPicker($('ac-panel').hidden);
+$('ac-find').oninput=list;
+$('ac-find').onkeydown=e=>{const d=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(d&&found.length)mark((at+d+found.length)%found.length);else if(e.key==='Enter'&&found[at])choose(found[at]);else if(e.key==='Escape')openPicker(false);else return;e.preventDefault()};
+$('ac-list').onpointermove=e=>{const b=e.target.closest('li');if(b&&found[at]!==b.dataset.k)mark(found.indexOf(b.dataset.k))};
+$('ac-list').onmousedown=e=>e.preventDefault();
+$('ac-list').onclick=e=>{const b=e.target.closest('li');if(b)choose(b.dataset.k)};
+document.addEventListener('pointerdown',e=>{if(!$('ac-panel').hidden&&!$('craft').contains(e.target))openPicker(false,false)});
+$('craft').addEventListener('focusout',e=>{if(e.relatedTarget&&!$('craft').contains(e.relatedTarget)&&!$('ac-panel').hidden)openPicker(false,false)});
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){setSys(b.dataset.k);$('tab-'+b.dataset.k).focus({preventScroll:true})}};
 $('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){const i=(SYS.findIndex(s=>s[0]===st.sys)+d+5)%5;setSys(SYS[i][0]);$('tab-'+SYS[i][0]).focus()}};
 $('states').onclick=e=>{const b=e.target.closest('button');if(b){pin=null;setHot(null);setBad(+b.dataset.i)}};
@@ -607,29 +645,35 @@ $('parts').onpointerover=e=>{const b=e.target.closest('button');if(b&&e.pointerT
 $('parts').onpointerleave=()=>setHot(pin?pick(pin):null);
 $('parts').addEventListener('focusin',e=>{const b=e.target.closest('button');if(b)setHot(pick(b.dataset.p))});
 $('parts').onclick=e=>{const b=e.target.closest('button');if(!b)return;pin=pin===b.dataset.p?null:b.dataset.p;setHot(pin?pick(pin):null)};
-$('z-all').onclick=()=>frame('all');$('z-in').onclick=()=>frame('in');
+$('z-in').onclick=()=>frame(framed==='in'?'all':'in');
 const zoom=k=>{goal.r=Math.min(9,Math.max(.12,goal.r*k))};$('z-plus').onclick=()=>zoom(.75);$('z-minus').onclick=()=>zoom(1.33);
-$('skin').onclick=()=>{st.solid=!st.solid;$('skin').setAttribute('aria-pressed',st.solid);setHot(null)};
-const setSnap=v=>{st.snap=v;$('s-live').setAttribute('aria-pressed',!v);$('s-plan').setAttribute('aria-pressed',v)};$('s-live').onclick=()=>setSnap(false);$('s-plan').onclick=()=>setSnap(true);
+/* st.only = 0 for both views, or 3 / 2 for just that one. The controls act on both views, so they move to whichever is open */
+const bar3=$('p3').querySelector('.bar'),bar2=$('p2').querySelector('.bar'),tools=[...bar3.children];
+function setOnly(v){st.only=v;if(v)stage.dataset.only=v;else delete stage.dataset.only;
+  (v===2?bar2:bar3).prepend(...tools);(v===3?bar3:bar2).append($('views'));
+  for(const [n,mine,other] of [[3,'3D model','2D'],[2,'2D drawing','3D']]){const b=$('x'+n),solo=v===n;b.classList.toggle('back',solo);b.textContent=solo?'Show '+other:'\u00d7';b.title=solo?'':'Hide '+mine;if(solo)b.removeAttribute('aria-label');else b.setAttribute('aria-label','Hide '+mine)}
+  pin=null;setHot(null)}
+$('x3').onclick=()=>{setOnly(st.only?0:2);if(st.only)$('x2').focus({preventScroll:true})};
+$('x2').onclick=()=>{setOnly(st.only?0:3);if(st.only)$('x3').focus({preventScroll:true})};
 $('views').onclick=e=>{const b=e.target.closest('button');if(b){const [y,p]=b.dataset.v.split(',').map(Number);face(y,p)}};
 
 /* ============ 6. Rotating, zooming, hovering ============ */
 const ptr=new Map();let moved=0,hover=null,gap=0;
-const inUI=e=>e.target.closest('.bar');
+const inUI=e=>e.target.closest('.bar,.x');
 stage.addEventListener('pointerdown',e=>{if(inUI(e))return;stage.focus({preventScroll:true});try{stage.setPointerCapture(e.pointerId)}catch(_){ }ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;stage.classList.add('drag');if(e.pointerType==='mouse')setHot(null)});
 stage.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);
   if(p){const dx=e.clientX-p[0],dy=e.clientY-p[1];if(ptr.size===2){const [a,b]=[...ptr.values()],o=Math.hypot(a[0]-b[0],a[1]-b[1]);p[0]=e.clientX;p[1]=e.clientY;const n=Math.hypot(a[0]-b[0],a[1]-b[1]);if(n>9&&o>9)zoom(o/n)}
     else{moved+=Math.abs(dx)+Math.abs(dy);goal.yaw+=dx*.45;goal.pitch=Math.max(-90,Math.min(90,goal.pitch+dy*.4));p[0]=e.clientX;p[1]=e.clientY}}
   else hover=inUI(e)?null:[e.clientX,e.clientY]});
-const drop=e=>{const had=ptr.delete(e.pointerId);if(!ptr.size)stage.classList.remove('drag');if(had&&moved<6)look([e.clientX,e.clientY]);if(e.pointerType==='mouse')hover=[e.clientX,e.clientY]};
+const drop=e=>{const had=ptr.delete(e.pointerId);if(!ptr.size)stage.classList.remove('drag');if(had&&moved<6)look([e.clientX,e.clientY]);if(e.pointerType==='mouse')hover=inUI(e)?null:[e.clientX,e.clientY]};
 stage.addEventListener('pointerup',drop);stage.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);stage.classList.remove('drag')});
 stage.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!ptr.size){hover=null;setHot(pin?pick(pin):null)}});
 stage.addEventListener('wheel',e=>{if(document.activeElement!==stage&&!e.ctrlKey)return;e.preventDefault();zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004))},{passive:false});
 stage.addEventListener('keydown',e=>{if(e.target!==stage)return;const k={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(k){goal.yaw+=k[0];goal.pitch=Math.max(-90,Math.min(90,goal.pitch+k[1]));e.preventDefault()}else if(e.key==='+'||e.key==='=')zoom(.8);else if(e.key==='-')zoom(1.25)});
 const ray=new T.Raycaster(),nd=new T.Vector2();
-function look(xy){const q=stage.getBoundingClientRect(),rc=p=>{const x=area(p);return{left:q.left+x[0],top:q.top+x[1],width:x[2],height:x[3],right:q.left+x[0]+x[2],bottom:q.top+x[1]+x[3]}},a=rc($('p3')),b=rc($('p2')),inn=r=>xy[0]>=r.left&&xy[0]<=r.right&&xy[1]>=r.top&&xy[1]<=r.bottom,p=inn(a)?[a,persp,3]:inn(b)?[b,flat,2]:null;if(!p)return setHot(null);
+function look(xy){const q=stage.getBoundingClientRect(),rc=p=>{const x=area(p);return{left:q.left+x[0],top:q.top+x[1],width:x[2],height:x[3],right:q.left+x[0]+x[2],bottom:q.top+x[1]+x[3]}},a=rc($('p3')),b=rc($('p2')),inn=r=>xy[0]>=r.left&&xy[0]<=r.right&&xy[1]>=r.top&&xy[1]<=r.bottom,p=st.only!==2&&inn(a)?[a,persp,3]:st.only!==3&&inn(b)?[b,flat,2]:null;if(!p)return setHot(null);
   const [r,cam,pane]=p,cast=(dx,dy,l)=>{nd.set((xy[0]+dx-r.left)/r.width*2-1,1-(xy[1]+dy-r.top)/r.height*2);ray.setFromCamera(nd,cam);return ray.intersectObjects(l)[0]};
-  let h;if(!st.solid){const l=[];for(const id of vis)l.push(...cur.part[id].mesh);h=cast(0,0,l);for(let i=0;!h&&i<8;i++)h=cast(Math.cos(i*.785)*6,Math.sin(i*.785)*6,l)}
+  let h;const l=[];for(const id of vis)l.push(...cur.part[id].mesh);h=cast(0,0,l);for(let i=0;!h&&i<8;i++)h=cast(Math.cos(i*.785)*6,Math.sin(i*.785)*6,l);
   if(h)return setHot({id:h.object.userData.part,at:cur.root.worldToLocal(h.point.clone()),pane});
   h=cast(0,0,cur.shell);setHot(h?{shell:h.object.userData.shell,at:cur.root.worldToLocal(h.point.clone()),pane}:pin?pick(pin):null)}
 
@@ -638,7 +682,6 @@ let W=0,Hh=0;const ro=new ResizeObserver(()=>{W=0});ro.observe(stage);
 const dir=(y,p,o)=>o.set(Math.cos(p*D)*Math.cos(y*D),Math.sin(p*D),-Math.cos(p*D)*Math.sin(y*D)),upv=(y,p,o)=>o.set(-Math.sin(p*D)*Math.cos(y*D),Math.cos(p*D),Math.sin(p*D)*Math.sin(y*D));
 const v1=new T.Vector3(),mx=new T.Matrix4(),sv=new T.Vector3(),BLK=new T.Color(0,0,0);
 function aim(cam,y,p,d){dir(y,p,cam.position).multiplyScalar(d).add(view.c);upv(y,p,cam.up);cam.lookAt(view.c);cam.updateMatrixWorld()}
-function plan(){const y=((view.yaw%360)+360)%360,p=view.pitch;return Math.abs(p)>45?[90,Math.sign(p)*90]:[Math.round(y/90)*90,0]}
 function name(y,p){y=((y%360)+360)%360;if(p>70)return'Seen from above';if(p<-70)return'Seen from below';const a=['the front','front left','the left side','rear left','the rear','rear right','the right side','front right'][Math.round(y/45)%8];return'Seen from '+a+(p>12?', above':p<-12?', below':'')}
 /* drawing area of a pane; leaves room for the buttons when they wrap */
 function area(p){const h=p.querySelector('.bar').offsetHeight;return[p.offsetLeft,p.offsetTop,p.clientWidth,p.clientHeight-(h>60?h+8:0)]}
@@ -649,10 +692,10 @@ function tick(t){requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000
   const k=still?1:1-Math.exp(-dt*9);view.yaw=lerp(view.yaw,goal.yaw,k);view.pitch=lerp(view.pitch,goal.pitch,k);view.r=lerp(view.r,goal.r,k);view.c.lerp(goal.c,k);
   if(hover&&!ptr.size&&(gap+=dt)>.04){gap=0;look(hover)}
   const pr=Math.min(2,Math.max(1.5,devicePixelRatio||1));if(!W){W=stage.clientWidth;Hh=stage.clientHeight;R.setPixelRatio(pr);R.setSize(W,Hh,false)}
-  const a=$('p3'),b=$('p2'),box3=area(a),box2=area(b);
+  const a=$('p3'),b=$('p2'),box3=area(st.only===2?b:a),box2=area(st.only===3?a:b);
   const fit=(w,h)=>view.r*Math.max(.78,1.02*h/w),h3=fit(box3[2],box3[3]),h2=fit(box2[2],box2[3]);
   persp.aspect=box3[2]/box3[3];const dist=h3/Math.tan(13*D);persp.near=Math.max(.02,dist*.05);persp.far=dist+30;persp.updateProjectionMatrix();aim(persp,view.yaw,view.pitch,dist);
-  const [fy,fp]=st.snap?plan():[view.yaw,view.pitch];flat.left=-h2*box2[2]/box2[3];flat.right=-flat.left;flat.top=h2;flat.bottom=-h2;flat.updateProjectionMatrix();aim(flat,fy,fp,20);
+  const fy=view.yaw,fp=view.pitch;flat.left=-h2*box2[2]/box2[3];flat.right=-flat.left;flat.top=h2;flat.bottom=-h2;flat.updateProjectionMatrix();aim(flat,fy,fp,20);
   const nm=name(fy,fp);if($('where').textContent!==nm)$('where').textContent=nm;
   sun.target.position.copy(view.c);sun.position.copy(persp.position).add(v1.copy(persp.up).multiplyScalar(dist*.9)).addScaledVector(v1.set(persp.up.z,0,-persp.up.x),dist*.3);
   /* arrows */
@@ -660,24 +703,22 @@ function tick(t){requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000
   for(const id in cur.flow){const f=cur.flow[id];if(!f.m.visible)continue;flows.push(f.m);if(!still)f.ph=(f.ph+dt*f.rate*1.15*f.speed)%1;const z=Math.max(f.size,per*4.2);sv.set(z,z,z);
     for(let i=0;i<f.n;i++){const j=Math.round(((i/f.n+f.ph)%1)*f.N);f.m.setMatrixAt(i,mx.compose(f.P[j],f.Q[j],sv))}f.m.instanceMatrix.needsUpdate=true}
   const beat=still?.3:.22+.2*Math.sin(t/260);for(const id in cur.part){const p=cur.part[id];p.mesh.forEach((m,i)=>{if(m.visible){parts.push(m);if(p.mode==='hit'&&modeOf(p,i)==='hit'&&!(hot&&hot.id===id))m.userData.m3.emissive.copy(RED).multiplyScalar(beat)}})}
-  skinU.solid.value=lerp(skinU.solid.value,st.solid?1:0,still?1:k);ink.uniforms.solid.value=st.solid?1:0;
-  if(skinU.solid.value>.97){for(const m of parts)m.visible=false;for(const m of flows)m.visible=false}
-  const inside=!(skinU.solid.value>.97),showSys=v=>{for(const m of parts)m.visible=v;for(const m of flows)m.visible=v},showSkin=v=>{for(const m of cur.shell)m.visible=v},showZ=v=>{for(const m of cur.depth)m.visible=v};
+  const showSys=v=>{for(const m of parts)m.visible=v;for(const m of flows)m.visible=v},showSkin=v=>{for(const m of cur.shell)m.visible=v},showZ=v=>{for(const m of cur.depth)m.visible=v};
   /* flat view into two id buffers */
-  const pw=Math.round(box2[2]*pr),ph=Math.round(box2[3]*pr);if(ra.width!==pw||ra.height!==ph){ra.setSize(pw,ph);rb.setSize(pw,ph)}
+  if(st.only!==3){const pw=Math.round(box2[2]*pr),ph=Math.round(box2[3]*pr);if(ra.width!==pw||ra.height!==ph){ra.setSize(pw,ph);rb.setSize(pw,ph)}ink.uniforms.px.value.set(1/pw*pr*.62,1/ph*pr*.62);
   R.setScissorTest(false);swap(cur.shell,'m2');swap(parts,'m2');swap(flows,'m2');showZ(false);
-  showSys(false);R.setRenderTarget(ra);R.clear();R.render(world,flat);showSys(inside);showSkin(false);R.setRenderTarget(rb);R.clear();R.render(world,flat);R.setRenderTarget(null);
-  showSkin(true);showZ(true);swap(cur.shell,'m3');swap(parts,'m3');swap(flows,'m3');
+  showSys(false);R.setRenderTarget(ra);R.clear();R.render(world,flat);showSys(true);showSkin(false);R.setRenderTarget(rb);R.clear();R.render(world,flat);R.setRenderTarget(null);
+  showSkin(true);showZ(true);swap(cur.shell,'m3');swap(parts,'m3');swap(flows,'m3')}
   R.setScissorTest(true);const vp=x=>{R.setViewport(x[0],Hh-x[1]-x[3],x[2],x[3]);R.setScissor(x[0],Hh-x[1]-x[3],x[2],x[3])};
-  vp(box3);R.clear();R.render(world,persp);showSys(true);vp(box2);R.clear();ink.uniforms.px.value.set(1/pw*pr*.62,1/ph*pr*.62);R.render(inkScene,inkCam);
+  if(st.only!==2){vp(box3);R.clear();R.render(world,persp)}if(st.only!==3){vp(box2);R.clear();R.render(inkScene,inkCam)}
   if(hot)for(const [cam,x,d,tp] of [[persp,box3,'d3','t3'],[flat,box2,'d2','t2']]){cur.root.localToWorld(v1.copy(hot.at)).project(cam);const px=(v1.x+1)/2*x[2],py=(1-v1.y)/2*x[3],e=$(tp),out=px<0||py<0||px>x[2]||py>x[3];$(d).style.transform=`translate(${px}px,${py}px)`;$(d).style.opacity=out?0:1;
     const ew=e.offsetWidth,eh=e.offsetHeight;let lx=px+16,ly=py-eh-12;if(lx+ew>x[2]-6)lx=px-ew-16;if(ly<48)ly=py+16;e.style.transform=`translate(${Math.max(6,Math.min(x[2]-ew-6,lx))}px,${Math.max(6,Math.min(x[3]-eh-6,ly))}px)`}
 }
-setSnap(st.snap);$('skin').setAttribute('aria-pressed',st.solid);setCraft(st.ac);
+setCraft(st.ac);setOnly(st.only);
 if(saved&&saved.view){Object.assign(goal,{yaw:saved.view[0],pitch:saved.view[1]})}
 if(still){view.yaw=goal.yaw;view.pitch=goal.pitch}
 requestAnimationFrame(tick);
-self.claude?.hot?.snapshot?.(()=>({ac:st.ac,sys:st.sys,bad:st.bad,solid:st.solid,snap:st.snap,view:[goal.yaw,goal.pitch]}));
+self.claude?.hot?.snapshot?.(()=>({ac:st.ac,sys:st.sys,bad:st.bad,only:st.only,view:[goal.yaw,goal.pitch]}));
 }
 if(!T)$('wait').textContent='The 3D library did not load. Check your connection and reload the page.';
 else{const h=self.claude?.hot;h?.ready?h.ready(d=>start(d)):start(h?.data)}
